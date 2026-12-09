@@ -1,0 +1,3419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Petualangan Tambang Matematika Wajib — Pixel RPG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: #070b14;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .font-rpg {
+      font-family: 'Press Start 2P', monospace;
+      line-height: 1.5;
+    }
+
+    canvas.pixel-canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .pixel-panel {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 13, 24, 0.98) 100%);
+      border: 2px solid #334155;
+      box-shadow:
+        inset 0 0 0 2px rgba(255, 255, 255, 0.05),
+        0 10px 28px rgba(0, 0, 0, 0.55);
+      border-radius: 12px;
+    }
+
+    .pixel-btn {
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 0 rgba(2, 6, 23, 0.85);
+      transition: transform 0.08s ease, filter 0.14s ease, background-color 0.14s ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .pixel-btn:hover:not(:disabled) {
+      filter: brightness(1.07);
+    }
+
+    .pixel-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(2, 6, 23, 0.9);
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .animate-pop {
+      animation: popIn 0.18s ease-out forwards;
+    }
+
+    #particle-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-400 selection:text-slate-950">
+  <canvas id="particle-layer"></canvas>
+  <div id="toast-container" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-full px-3 pointer-events-none"></div>
+
+  <!-- Modal Katasandi Akses Cepat (Perbandingan langsung dengan IBNU12) -->
+  <div id="access-pass-modal" class="fixed inset-0 z-[110] hidden items-center justify-center bg-slate-950/85 p-4">
+    <div class="pixel-panel w-full max-w-md p-5 sm:p-6 animate-pop space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Kunci Akses Cepat</span>
+          <h3 class="font-rpg text-sm sm:text-base text-white mt-1">Masukkan Katasandi</h3>
+        </div>
+        <button type="button" onclick="closeAccessPassModal()" class="pixel-btn px-2.5 py-1.5 bg-slate-800 text-slate-200 text-xs font-bold">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        Aktifkan <strong class="text-amber-300">Akses Cepat</strong> untuk membuka seluruh map serta Modul Belajar secara langsung. Masukkan katasandi yang benar untuk membuka akses.
+      </p>
+      <form onsubmit="handleAccessPassSubmit(event)" class="space-y-3">
+        <div>
+          <label for="quick-access-password-input" class="block text-xs font-bold text-slate-300 mb-1.5">Katasandi Akses Cepat</label>
+          <input
+            id="quick-access-password-input"
+            type="password"
+            autocomplete="off"
+            placeholder="Ketik katasandi..."
+            class="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border-2 border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white"
+          />
+        </div>
+        <p id="access-pass-error" class="hidden text-xs font-semibold text-rose-400 bg-rose-950/60 border border-rose-500/40 rounded-lg px-3 py-2"></p>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeAccessPassModal()" class="pixel-btn px-3.5 py-2 bg-slate-800 text-slate-200 text-xs font-bold">Batal</button>
+          <button type="submit" class="pixel-btn px-4 py-2 bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold">Buka Akses Cepat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Penamaan Karakter -->
+  <div id="name-modal" class="fixed inset-0 z-[105] hidden items-center justify-center bg-slate-950/85 p-4">
+    <div class="pixel-panel w-full max-w-md p-5 sm:p-6 animate-pop space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Identitas Petualang</span>
+          <h3 class="font-rpg text-sm sm:text-base text-white mt-1">Beri Nama Karaktermu</h3>
+        </div>
+        <button type="button" onclick="closeNameModal()" class="pixel-btn px-2.5 py-1.5 bg-slate-800 text-slate-200 text-xs font-bold">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        Nama karaktermu akan muncul di HUD peta, dialog bersama <strong class="text-amber-300">Asdar sang Veteran</strong>, papan tanda, pertarungan melawan monster/bos, kemenangan, serta catatan refleksi.
+      </p>
+      <form onsubmit="handleSaveCharacterName(event)" class="space-y-3">
+        <div>
+          <label for="character-name-input" class="block text-xs font-bold text-slate-300 mb-1.5">Nama Karakter (maks. 18 huruf)</label>
+          <input
+            id="character-name-input"
+            type="text"
+            maxlength="18"
+            placeholder="Contoh: Raka, Alya, Bima..."
+            class="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border-2 border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white"
+          />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeNameModal()" class="pixel-btn px-3.5 py-2 bg-slate-800 text-slate-200 text-xs font-bold">Batal</button>
+          <button type="submit" class="pixel-btn px-4 py-2 bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold">Simpan Nama</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4 Modul Pembelajaran -->
+  <div id="learning-modal" class="fixed inset-0 z-[105] hidden items-center justify-center bg-slate-950/85 p-3 sm:p-5">
+    <div class="pixel-panel w-full max-w-4xl max-h-[90dvh] flex flex-col overflow-hidden animate-pop">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">Pusat Belajar Matematika Wajib</span>
+          <h3 id="learning-modal-title" class="font-rpg text-xs sm:text-sm text-white mt-1">Modul Pembelajaran</h3>
+        </div>
+        <button type="button" onclick="closeLearningModal()" class="pixel-btn px-3 py-1.5 bg-slate-800 text-slate-200 text-xs font-bold">Tutup ✕</button>
+      </div>
+
+      <div class="px-4 sm:px-5 pt-3 border-b border-slate-800 flex items-center gap-2 overflow-x-auto shrink-0 pb-3">
+        <button type="button" onclick="switchLearningTab('tujuan')" id="tab-btn-tujuan" class="pixel-btn px-3 py-2 text-xs font-extrabold whitespace-nowrap">1. Tujuan Pembelajaran</button>
+        <button type="button" onclick="switchLearningTab('materi')" id="tab-btn-materi" class="pixel-btn px-3 py-2 text-xs font-extrabold whitespace-nowrap">2. Materi Ajar</button>
+        <button type="button" onclick="switchLearningTab('latihan')" id="tab-btn-latihan" class="pixel-btn px-3 py-2 text-xs font-extrabold whitespace-nowrap">3. Latihan Soal</button>
+        <button type="button" onclick="switchLearningTab('refleksi')" id="tab-btn-refleksi" class="pixel-btn px-3 py-2 text-xs font-extrabold whitespace-nowrap">4. Refleksi Pembelajaran</button>
+      </div>
+
+      <div id="learning-modal-body" class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan / Setting (SFX, BGMusic & Laporkan Bug) -->
+  <div id="settings-modal" class="fixed inset-0 z-[108] hidden items-center justify-center bg-slate-950/85 p-3 sm:p-5">
+    <div class="pixel-panel w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden animate-pop">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">Konfigurasi Game</span>
+          <h3 class="font-rpg text-xs sm:text-sm text-white mt-1">Pengaturan (Setting)</h3>
+        </div>
+        <button type="button" onclick="closeSettingsModal()" class="pixel-btn px-3 py-1.5 bg-slate-800 text-slate-200 text-xs font-bold">Tutup ✕</button>
+      </div>
+      <div id="settings-modal-body" class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Wadah Utama Aplikasi -->
+  <div id="app" class="min-h-dvh flex flex-col"></div>
+
+  <script>
+    /* =========================================================================
+       EFEK SUARA RETRO (WEB AUDIO API - TANPA BERKAS AUDIO EKSTERNAL)
+       ========================================================================= */
+    const SoundFX = (() => {
+      let ctx = null;
+
+      function getSharedContext() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!ctx) {
+            ctx = new AudioCtx();
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function ensureContext() {
+        try {
+          if (typeof state === 'undefined' || !state || !state.soundEnabled) return null;
+          return getSharedContext();
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playTone(freq, duration = 0.1, type = 'square', gainVal = 0.045, delay = 0) {
+        try {
+          const ac = ensureContext();
+          if (!ac) return;
+          const startTime = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, startTime);
+          gain.gain.setValueAtTime(gainVal, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(startTime);
+          osc.stop(startTime + duration + 0.01);
+        } catch (_) {}
+      }
+
+      return {
+        getSharedContext,
+        step() {
+          playTone(170, 0.04, 'triangle', 0.02, 0);
+        },
+        click() {
+          playTone(520, 0.06, 'square', 0.035, 0);
+        },
+        correct() {
+          playTone(523.25, 0.1, 'square', 0.045, 0);
+          playTone(659.25, 0.1, 'square', 0.045, 0.09);
+          playTone(783.99, 0.18, 'square', 0.05, 0.18);
+        },
+        wrong() {
+          playTone(220, 0.14, 'sawtooth', 0.045, 0);
+          playTone(155, 0.22, 'sawtooth', 0.045, 0.12);
+        },
+        victory() {
+          playTone(523.25, 0.11, 'square', 0.05, 0);
+          playTone(659.25, 0.11, 'square', 0.05, 0.11);
+          playTone(783.99, 0.11, 'square', 0.05, 0.22);
+          playTone(1046.5, 0.28, 'square', 0.055, 0.33);
+        }
+      };
+    })();
+
+    /* =========================================================================
+       MESIN MUSIK LATAR CHIPTUNE & PEMUAT BERKAS AUDIO KUSTOM
+       ========================================================================= */
+    const MusicEngine = (() => {
+      const TRACKS = {
+        village: {
+          label: 'Desa Pedesaan',
+          stepSec: 0.24,
+          wave: 'triangle',
+          gain: 0.022,
+          notes: [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46, 523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 587.33, 523.25]
+        },
+        cave: {
+          label: 'Goa Tambang',
+          stepSec: 0.28,
+          wave: 'sine',
+          gain: 0.026,
+          notes: [220.0, 261.63, 329.63, 293.66, 220.0, 246.94, 293.66, 329.63, 196.0, 246.94, 293.66, 261.63, 220.0, 196.0, 174.61, 196.0]
+        },
+        battle: {
+          label: 'Pertarungan / Bos',
+          stepSec: 0.16,
+          wave: 'square',
+          gain: 0.017,
+          notes: [329.63, 329.63, 392.0, 329.63, 440.0, 392.0, 349.23, 329.63, 293.66, 293.66, 349.23, 293.66, 392.0, 349.23, 329.63, 293.66]
+        },
+        victory: {
+          label: 'Kemenangan & Refleksi',
+          stepSec: 0.21,
+          wave: 'triangle',
+          gain: 0.025,
+          notes: [523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 880.0, 1046.5, 783.99, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1046.5, 783.99]
+        }
+      };
+
+      let timerId = null;
+      let stepIdx = 0;
+
+      function resolveTrackKey() {
+        try {
+          if (typeof state === 'undefined' || !state) return 'village';
+          if (state.view === 'combat') return 'battle';
+          if (state.view === 'victory' || (state.learningModalOpen && state.learningTab === 'refleksi')) {
+            return 'victory';
+          }
+          if (state.view === 'map') {
+            return Number(state.currentMapId) === 1 ? 'village' : 'cave';
+          }
+          return 'village';
+        } catch (_) {
+          return 'village';
+        }
+      }
+
+      function stopChiptuneTimer() {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+      }
+
+      function playChiptuneStep() {
+        try {
+          if (typeof state === 'undefined' || !state || !state.musicEnabled) return;
+          const ac = SoundFX.getSharedContext ? SoundFX.getSharedContext() : null;
+          if (!ac) return;
+          const key = resolveTrackKey();
+          const track = TRACKS[key] || TRACKS.village;
+          const freq = track.notes[stepIdx % track.notes.length];
+          stepIdx = (stepIdx + 1) % track.notes.length;
+          if (!freq) return;
+
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = track.wave;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(track.gain, now);
+          gain.gain.exponentialRampToValueAtTime(0.0005, now + track.stepSec * 0.88);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + track.stepSec * 0.92);
+        } catch (_) {}
+      }
+
+      function sync() {
+        try {
+          if (typeof state === 'undefined' || !state || !state.musicEnabled) {
+            stopChiptuneTimer();
+            return;
+          }
+
+          const key = resolveTrackKey();
+          const track = TRACKS[key] || TRACKS.village;
+          stopChiptuneTimer();
+          const intervalMs = Math.max(90, Math.round(track.stepSec * 1000));
+          timerId = setInterval(playChiptuneStep, intervalMs);
+        } catch (_) {}
+      }
+
+      function getStatusLabel() {
+        if (!state || !state.musicEnabled) return 'Musik BGM Mati';
+        const key = resolveTrackKey();
+        const t = TRACKS[key] || TRACKS.village;
+        return `BGM: ${t.label}`;
+      }
+
+      return {
+        sync,
+        getStatusLabel
+      };
+    })();
+
+    function toggleMusic() {
+      state.musicEnabled = !state.musicEnabled;
+      saveState();
+      if (state.musicEnabled) SoundFX.click();
+      MusicEngine.sync();
+      renderApp();
+    }
+
+    /* =========================================================================
+       DATA KURIKULUM & 4 MAP (SOAL & PEMBAHASAN TERVERIFIKASI)
+       ========================================================================= */
+    const MAPS_DATA = [
+      {
+        id: 1,
+        shortName: 'MAP 1 • PEDESAAN',
+        name: 'Pedesaan & Gerbang Goa Tambang',
+        subtema: 'Barisan, Deret, Bunga Majemuk, dan Anuitas',
+        bgLabel: 'Pedesaan Hijau, Rumah Warga, Pepohonan, Obor & Pintu Masuk Goa',
+        maxBossMistakes: 3,
+        palette: {
+          groundA: '#234e2b',
+          groundB: '#1d4224',
+          path: '#b48a5a',
+          pathBorder: '#7c5832',
+          accent: '#4ade80'
+        },
+        tujuan: [
+          'Menentukan suku ke-n dan jumlah n suku pertama pada barisan dan deret aritmetika serta geometri.',
+          'Menghitung nilai akhir tabungan atau pinjaman dengan bunga majemuk dan komponen anuitas.',
+          'Menyelesaikan masalah kontekstual desa dan tambang menggunakan pemodelan barisan, deret, dan keuangan.'
+        ],
+        materi: [
+          {
+            title: 'Barisan & Deret Aritmetika',
+            formula: 'Uₙ = a + (n − 1)b   |   Sₙ = (n / 2) × (a + Uₙ)',
+            example: 'Langkah 1: a = 6, b = 4, n = 5. Langkah 2: U₅ = 6 + (5 − 1)×4 = 6 + 16 = 22.'
+          },
+          {
+            title: 'Barisan & Deret Geometri',
+            formula: 'Uₙ = a · rⁿ⁻¹   |   S∞ = a / (1 − r) untuk |r| < 1',
+            example: 'Langkah 1: a = 12, r = 1/2. Langkah 2: S∞ = 12 / (1 − 1/2) = 12 / (1/2) = 24.'
+          },
+          {
+            title: 'Bunga Majemuk & Anuitas',
+            formula: 'Mₙ = M₀(1 + i)ⁿ   |   Anuitas = Angsuran Pokok + Bunga',
+            example: 'Langkah 1: M₀ = Rp1.000.000, i = 10%, n = 2. Langkah 2: M₂ = 1.000.000 × (1,1)² = Rp1.210.000.'
+          }
+        ],
+        asdarIntro:
+          'Salam petualang! Aku Asdar sang Veteran penambang. Sebelum masuk ke goa tambang untuk membantu evakuasi warga, pelajari ringkasan rumus dan contoh langkah demi langkah di bawah ini, lalu tekan "Next" untuk mengerjakan 5 latihan soal (minimal 4 benar agar lulus!).',
+        asdarQuestions: [
+          {
+            q: 'Pada barisan aritmetika dengan suku pertama a = 5 dan beda b = 4, berapakah nilai suku ke-8 (U₈)?',
+            options: ['29', '33', '37', '40'],
+            answer: 1,
+            explanation: 'Gunakan Uₙ = a + (n − 1)b → U₈ = 5 + (8 − 1)×4 = 5 + 28 = 33.'
+          },
+          {
+            q: 'Jumlah 6 suku pertama deret aritmetika dengan a = 3 dan U₆ = 23 adalah...',
+            options: ['60', '66', '78', '84'],
+            answer: 2,
+            explanation: 'Gunakan Sₙ = (n / 2)×(a + Uₙ) → S₆ = (6 / 2)×(3 + 23) = 3 × 26 = 78.'
+          },
+          {
+            q: 'Sebuah barisan geometri memiliki U₂ = 6 dan U₅ = 48. Berapakah rasio (r) barisan tersebut?',
+            options: ['2', '3', '4', '6'],
+            answer: 0,
+            explanation: 'U₅ / U₂ = r³ → 48 / 6 = 8 → r³ = 8 → r = 2.'
+          },
+          {
+            q: 'Modal Rp500.000 disimpan dengan bunga majemuk 10% per periode. Berapa modal setelah 2 periode?',
+            options: ['Rp550.000', 'Rp575.000', 'Rp605.000', 'Rp620.000'],
+            answer: 2,
+            explanation: 'M₂ = 500.000 × (1 + 0,10)² = 500.000 × 1,21 = Rp605.000.'
+          },
+          {
+            q: 'Dalam pembayaran anuitas bulanan, angsuran pokok bulan ke-4 adalah Rp450.000 dan bunga bulan ke-4 adalah Rp150.000. Berapa besar anuitasnya?',
+            options: ['Rp500.000', 'Rp550.000', 'Rp600.000', 'Rp650.000'],
+            answer: 2,
+            explanation: 'Anuitas = Angsuran Pokok + Bunga = Rp450.000 + Rp150.000 = Rp600.000.'
+          }
+        ],
+        signTitle: 'Papan Penunjuk Desa & Pintu Masuk Goa',
+        signText:
+          'Warga desa sedang dievakuasi di sekitar mulut goa tambang! Temui Asdar sang Veteran untuk mempelajari materi & 5 latihan soal, kalahkan Monster Desa dan Golem Gerbang, lalu masuki Pintu Masuk Goa menuju Map 2.',
+        signPractice: {
+          q: 'Suku ke-7 dari barisan aritmetika 10, 13, 16, 19, ... adalah...',
+          options: ['25', '28', '31', '34'],
+          answer: 1,
+          explanation: 'a = 10, b = 3 → U₇ = 10 + (7 − 1)×3 = 10 + 18 = 28.'
+        },
+        slimeName: 'Monster Penjaga Desa',
+        slimeQuestions: [
+          {
+            q: 'Suku ke-10 dari barisan aritmetika 4, 9, 14, 19, ... adalah...',
+            options: ['44', '49', '54', '59'],
+            answer: 1,
+            explanation: 'a = 4, b = 5 → U₁₀ = 4 + (10 − 1)×5 = 4 + 45 = 49.'
+          },
+          {
+            q: 'Hitung jumlah tak hingga deret geometri 16 + 8 + 4 + 2 + ...',
+            options: ['24', '28', '32', '40'],
+            answer: 2,
+            explanation: 'a = 16, r = 8/16 = 1/2 → S∞ = 16 / (1 − 1/2) = 32.'
+          }
+        ],
+        bossName: 'Golem Batu Gerbang Desa',
+        bossQuestions: [
+          {
+            q: 'Barisan aritmetika memiliki U₃ = 11 dan U₇ = 23. Berapakah suku pertamanya (a)?',
+            options: ['3', '5', '7', '9'],
+            answer: 1,
+            explanation: '4b = 23 − 11 = 12 → b = 3. Lalu a + 2(3) = 11 → a = 5.'
+          },
+          {
+            q: 'Jumlah 8 suku pertama deret aritmetika 2 + 5 + 8 + ... adalah...',
+            options: ['92', '96', '100', '104'],
+            answer: 2,
+            explanation: 'a = 2, b = 3, n = 8 → S₈ = (8/2)×(2×2 + 7×3) = 4 × (4 + 21) = 100.'
+          },
+          {
+            q: 'Suku pertama deret geometri adalah 3 dan rasio 2. Jumlah 4 suku pertamanya adalah...',
+            options: ['36', '42', '45', '48'],
+            answer: 2,
+            explanation: 'S₄ = 3 × (2⁴ − 1) / (2 − 1) = 3 × 15 = 45.'
+          },
+          {
+            q: 'Tabungan awal Rp1.000.000 dengan bunga majemuk 20% per tahun menjadi berapa setelah 1 tahun?',
+            options: ['Rp1.100.000', 'Rp1.150.000', 'Rp1.200.000', 'Rp1.250.000'],
+            answer: 2,
+            explanation: 'M₁ = 1.000.000 × (1 + 0,20)¹ = Rp1.200.000.'
+          },
+          {
+            q: 'Jika anuitas tetap Rp900.000 dan bunga periode ini Rp220.000, maka angsuran pokoknya adalah...',
+            options: ['Rp620.000', 'Rp650.000', 'Rp680.000', 'Rp720.000'],
+            answer: 2,
+            explanation: 'Angsuran Pokok = Anuitas − Bunga = Rp900.000 − Rp220.000 = Rp680.000.'
+          }
+        ]
+      },
+      {
+        id: 2,
+        shortName: 'MAP 2 • GOA TERLUAR',
+        name: 'Bagian Goa Tambang Terluar',
+        subtema: 'Kaidah Pencacahan dan Peluang',
+        bgLabel: 'Lorong Goa Terluar Berbatu, Kristal Biru & Pintu Goa',
+        maxBossMistakes: 3,
+        palette: {
+          groundA: '#18364a',
+          groundB: '#122938',
+          path: '#475569',
+          pathBorder: '#334155',
+          accent: '#38bdf8'
+        },
+        tujuan: [
+          'Menerapkan aturan perkalian, permutasi, dan kombinasi untuk menghitung banyaknya cara kejadian.',
+          'Menentukan ruang sampel dan peluang suatu kejadian tunggal maupun majemuk.',
+          'Menggunakan konsep peluang komplemen dan kejadian saling lepas/bebas dalam situasi tambang.'
+        ],
+        materi: [
+          {
+            title: 'Aturan Perkalian, Permutasi & Kombinasi',
+            formula: 'P(n, r) = n! / (n − r)!   |   C(n, r) = n! / (r!(n − r)!)',
+            example: 'Langkah 1: Pilih 2 batu dari 5 batu berbeda tanpa urutan. Langkah 2: C(5, 2) = (5×4)/(2×1) = 10 cara.'
+          },
+          {
+            title: 'Peluang Kejadian & Komplemen',
+            formula: 'P(A) = n(A) / n(S)   |   P(Aᶜ) = 1 − P(A)',
+            example: 'Langkah 1: 2 senter nyala dari 10 senter. Langkah 2: P(nyala) = 2/10 = 1/5.'
+          }
+        ],
+        signTitle: 'Tanda Peringatan Goa Terluar',
+        signText:
+          'Selamat datang di Bagian Goa Tambang Terluar! Pelajari ringkasan rumus & contoh Kaidah Pencacahan dan Peluang di bawah ini, uji coba soal latihan, lalu hadapi Slime dan Bos Goa Terluar (5 soal, maksimal 3 kesalahan). Setelah bos kalah, Pintu Goa menuju Map 3 akan terbuka!',
+        signPractice: {
+          q: 'Terdapat 4 helm dan 3 lampu senter. Berapa banyak pasangan helm dan senter yang dapat dibentuk?',
+          options: ['7 pasangan', '10 pasangan', '12 pasangan', '14 pasangan'],
+          answer: 2,
+          explanation: 'Aturan perkalian: 4 × 3 = 12 pasangan.'
+        },
+        slimeName: 'Slime Kristal Terluar',
+        slimeQuestions: [
+          {
+            q: 'Terdapat 3 jalur masuk dan 4 jalur keluar goa. Banyak kombinasi jalur masuk-keluar adalah...',
+            options: ['7 cara', '10 cara', '12 cara', '14 cara'],
+            answer: 2,
+            explanation: 'Aturan perkalian: 3 × 4 = 12 cara.'
+          },
+          {
+            q: 'Sebuah dadu dilempar sekali. Peluang muncul mata dadu bilangan genap adalah...',
+            options: ['1/6', '1/3', '1/2', '2/3'],
+            answer: 2,
+            explanation: 'Mata genap = {2, 4, 6} → n(A) = 3, n(S) = 6 → P = 3/6 = 1/2.'
+          }
+        ],
+        bossName: 'Raja Slime Goa Terluar',
+        bossQuestions: [
+          {
+            q: 'Banyak cara memilih 2 petugas dari 6 penambang secara acak adalah...',
+            options: ['12', '15', '20', '30'],
+            answer: 1,
+            explanation: 'Kombinasi C(6, 2) = (6 × 5) / (2 × 1) = 15.'
+          },
+          {
+            q: 'Banyak susunan 3 huruf berbeda dari kata K-O-P-I (tanpa pengulangan) adalah...',
+            options: ['12', '18', '24', '36'],
+            answer: 2,
+            explanation: 'Permutasi P(4, 3) = 4 × 3 × 2 = 24.'
+          },
+          {
+            q: 'Peluang sebuah lampu tambang menyala adalah 0,8. Peluang lampu tersebut tidak menyala adalah...',
+            options: ['0,1', '0,2', '0,4', '0,8'],
+            answer: 1,
+            explanation: 'P(tidak menyala) = 1 − 0,8 = 0,2.'
+          },
+          {
+            q: 'Dua koin dilempar bersamaan. Banyak anggota ruang sampel n(S) adalah...',
+            options: ['2', '3', '4', '6'],
+            answer: 2,
+            explanation: 'n(S) = 2 × 2 = 4 yaitu {AA, AG, GA, GG}.'
+          },
+          {
+            q: 'Dalam kantong ada 3 kristal merah dan 7 kristal biru. Peluang terambil kristal merah adalah...',
+            options: ['3/10', '7/10', '3/7', '1/3'],
+            answer: 0,
+            explanation: 'P(merah) = 3 / (3 + 7) = 3/10.'
+          }
+        ]
+      },
+      {
+        id: 3,
+        shortName: 'MAP 3 • GOA TENGAH',
+        name: 'Bagian Goa Tambang Tengah',
+        subtema: 'Statistika Data Bivariat',
+        bgLabel: 'Lorong Goa Tengah Berbatu & Rel Kereta Tambang',
+        maxBossMistakes: 3,
+        palette: {
+          groundA: '#3a244b',
+          groundB: '#2a1938',
+          path: '#57534e',
+          pathBorder: '#3f3f46',
+          accent: '#c084fc'
+        },
+        tujuan: [
+          'Membaca pola hubungan dua variabel (korelasi positif, negatif, atau lemah) pada data bivariat.',
+          'Menafsirkan koefisien korelasi serta menggunakan persamaan regresi linear sederhana ŷ = a + bx.',
+          'Menghitung nilai prediksi dan residual pada analisis data bivariat.'
+        ],
+        materi: [
+          {
+            title: 'Korelasi & Regresi Linear Bivariat',
+            formula: 'ŷ = a + bx   |   Residual (e) = y − ŷ   |   Koefisien Determinasi = r²',
+            example: 'Langkah 1: ŷ = 10 + 3x, x = 4. Langkah 2: ŷ = 10 + 3(4) = 22.'
+          },
+          {
+            title: 'Arah Hubungan Variabel',
+            formula: 'r > 0: searah (naik bersama)   |   r < 0: berlawanan arah',
+            example: 'Langkah 1: r = 0,6. Langkah 2: r² = (0,6)² = 0,36 (36% variasi y dijelaskan oleh x).'
+          }
+        ],
+        signTitle: 'Tanda Jalur Goa Tengah',
+        signText:
+          'Kamu berada di Bagian Goa Tambang Tengah! Pelajari ringkasan rumus & contoh Statistika Data Bivariat di bawah ini, coba soal latihan papan, lalu kalahkan Slime dan Bos Goa Tengah (5 soal, maksimal 3 kesalahan). Setelah bos kalah, Pintu Goa menuju Map 4 akan terbuka!',
+        signPractice: {
+          q: 'Diketahui model regresi ŷ = 5 + 2x. Berapakah nilai ŷ ketika x = 6?',
+          options: ['12', '15', '17', '20'],
+          answer: 2,
+          explanation: 'ŷ = 5 + 2(6) = 5 + 12 = 17.'
+        },
+        slimeName: 'Slime Bayangan Tengah',
+        slimeQuestions: [
+          {
+            q: 'Jika semakin lama waktu penggalian (x), semakin banyak bijih yang terkumpul (y), pola hubungannya adalah...',
+            options: ['Korelasi positif', 'Korelasi negatif', 'Selalu nol', 'Tidak terdefinisi'],
+            answer: 0,
+            explanation: 'Kedua variabel cenderung meningkat bersama sehingga menunjukkan korelasi positif.'
+          },
+          {
+            q: 'Diketahui persamaan regresi ŷ = 8 + 5x. Berapakah nilai prediksi ŷ saat x = 2?',
+            options: ['13', '16', '18', '20'],
+            answer: 2,
+            explanation: 'ŷ = 8 + 5(2) = 8 + 10 = 18.'
+          }
+        ],
+        bossName: 'Penjaga Rel Goa Tengah',
+        bossQuestions: [
+          {
+            q: 'Persamaan garis regresi adalah ŷ = 12 + 4x. Nilai ŷ untuk x = 5 adalah...',
+            options: ['28', '32', '36', '40'],
+            answer: 1,
+            explanation: 'ŷ = 12 + 4(5) = 12 + 20 = 32.'
+          },
+          {
+            q: 'Pada model regresi ŷ = 20 − 2x, nilai kemiringan (slope) garis adalah...',
+            options: ['20', '2', '−2', '−20'],
+            answer: 2,
+            explanation: 'Bentuk umum ŷ = a + bx memiliki koefisien kemiringan b = −2.'
+          },
+          {
+            q: 'Jika nilai observasi y = 30 dan nilai prediksi ŷ = 27, maka residual (y − ŷ) sama dengan...',
+            options: ['−3', '3', '57', '−57'],
+            answer: 1,
+            explanation: 'Residual = y − ŷ = 30 − 27 = 3.'
+          },
+          {
+            q: 'Jika koefisien korelasi r = 0,5, maka koefisien determinasi (r²) adalah...',
+            options: ['0,10', '0,25', '0,50', '1,00'],
+            answer: 1,
+            explanation: 'r² = (0,5)² = 0,25.'
+          },
+          {
+            q: 'Batas nilai koefisien korelasi pearson (r) yang benar adalah...',
+            options: ['0 ≤ r ≤ 1', '−1 ≤ r ≤ 1', '−2 ≤ r ≤ 2', 'r > 1'],
+            answer: 1,
+            explanation: 'Koefisien korelasi selalu berada pada interval −1 ≤ r ≤ 1.'
+          }
+        ]
+      },
+      {
+        id: 4,
+        shortName: 'MAP 4 • GOA TERBAWAH',
+        name: 'Bagian Goa Tambang Terbawah',
+        subtema: 'Fungsi, Transformasi, dan Lingkaran',
+        bgLabel: 'Inti Goa Terbawah Berbatu & Takhta Bos Terakhir',
+        maxBossMistakes: 2,
+        palette: {
+          groundA: '#4a1924',
+          groundB: '#331018',
+          path: '#52525b',
+          pathBorder: '#3f3f46',
+          accent: '#fb7185'
+        },
+        tujuan: [
+          'Menentukan nilai komposisi fungsi dan fungsi invers secara aljabar maupun kontekstual.',
+          'Menerapkan transformasi geometri (translasi, refleksi, rotasi, dilatasi) pada titik atau bangun.',
+          'Menentukan pusat, jari-jari, atau persamaan lingkaran dalam bidang koordinat.'
+        ],
+        materi: [
+          {
+            title: 'Fungsi Komposisi & Invers',
+            formula: '(f ∘ g)(x) = f(g(x))   |   Jika f(a) = b maka f⁻¹(b) = a',
+            example: 'Langkah 1: g(1) = 1 + 2 = 3. Langkah 2: f(3) = 2(3) + 1 = 7.'
+          },
+          {
+            title: 'Transformasi Geometri & Lingkaran',
+            formula: 'Refleksi sumbu-x: (x, y) → (x, −y)   |   (x − a)² + (y − b)² = r²',
+            example: 'Langkah 1: x² + y² = 25 → r² = 25. Langkah 2: pusat (0, 0) dan jari-jari r = 5.'
+          }
+        ],
+        signTitle: 'Prasasti Inti Goa Terbawah',
+        signText:
+          'Peringatan! Di ujung Goa Terbawah menanti BOS TERAKHIR dengan 5 soal gabungan dari seluruh materi (Map 1–4), dan kamu HANYA diberi kesempatan salah maksimal 2 KALI! Setelah Bos Terakhir kalah, Pintu Goa Puncak Kemenangan akan terbuka!',
+        signPractice: {
+          q: 'Jika f(x) = 3x − 2, berapakah nilai f(4)?',
+          options: ['6', '8', '10', '12'],
+          answer: 2,
+          explanation: 'f(4) = 3(4) − 2 = 12 − 2 = 10.'
+        },
+        slimeName: 'Slime Inti Magma',
+        slimeQuestions: [
+          {
+            q: 'Diketahui f(x) = 2x + 3 dan g(x) = x − 1. Nilai (f ∘ g)(4) adalah...',
+            options: ['7', '9', '11', '13'],
+            answer: 1,
+            explanation: 'g(4) = 4 − 1 = 3 → f(3) = 2(3) + 3 = 9.'
+          },
+          {
+            q: 'Titik P(3, −5) dicerminkan terhadap sumbu-x. Koordinat bayangannya adalah...',
+            options: ['(3, 5)', '(−3, −5)', '(−3, 5)', '(5, 3)'],
+            answer: 0,
+            explanation: 'Refleksi terhadap sumbu-x mengubah (x, y) menjadi (x, −y) → (3, 5).'
+          }
+        ],
+        bossName: 'RAJA NAGA INTI TAMBANG (BOS TERAKHIR)',
+        bossQuestions: [
+          {
+            q: '[Map 1 - Deret] Suku ke-6 barisan aritmetika dengan a = 10 dan b = 3 adalah...',
+            options: ['22', '25', '28', '31'],
+            answer: 1,
+            explanation: 'U₆ = 10 + (6 − 1)×3 = 10 + 15 = 25.'
+          },
+          {
+            q: '[Map 2 - Peluang] Peluang muncul angka pada pelemparan 1 koin seimbang adalah...',
+            options: ['1/4', '1/3', '1/2', '2/3'],
+            answer: 2,
+            explanation: 'n(Angka) = 1 dari n(S) = 2 → P = 1/2.'
+          },
+          {
+            q: '[Map 3 - Regresi] Jika ŷ = 6 + 4x, berapakah nilai ŷ saat x = 3?',
+            options: ['15', '18', '20', '24'],
+            answer: 1,
+            explanation: 'ŷ = 6 + 4(3) = 6 + 12 = 18.'
+          },
+          {
+            q: '[Map 4 - Fungsi Invers] Jika f(x) = x + 7, maka f⁻¹(12) sama dengan...',
+            options: ['3', '5', '7', '19'],
+            answer: 1,
+            explanation: 'f⁻¹(y) = y − 7 → f⁻¹(12) = 12 − 7 = 5.'
+          },
+          {
+            q: '[Map 4 - Lingkaran] Persamaan lingkaran berpusat di (0, 0) dengan jari-jari r = 4 adalah...',
+            options: ['x² + y² = 4', 'x² + y² = 8', 'x² + y² = 16', 'x² + y² = 32'],
+            answer: 2,
+            explanation: 'x² + y² = r² → 4² = 16, sehingga x² + y² = 16.'
+          }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       STATE, PENYIMPANAN LOKAL & AKUNTABILITAS PROGRES
+       ========================================================================= */
+    const DEFAULT_BUG_REPORT_URL = 'https://lapor-projek01.netlify.app';
+    const BUG_REPORT_URL = DEFAULT_BUG_REPORT_URL;
+    const STORAGE_KEY = 'ptmw_pixel_rpg_state_v4';
+    const LEGACY_STORAGE_KEYS = ['ptmw_pixel_rpg_state_v3', 'ptmw_pixel_rpg_state_v2', 'ptmw_pixel_rpg_state_v1'];
+
+    function createDefaultState() {
+      return {
+        view: 'hub',
+        playerName: '',
+        hasNamedCharacter: false,
+        soundEnabled: true,
+        musicEnabled: true,
+        bugReportUrl: BUG_REPORT_URL,
+        teacherUnlockAll: false,
+        currentMapId: 1,
+        completedMaps: [],
+        defeatedSlimes: [],
+        defeatedBosses: [],
+        lastSavedAt: null,
+
+        playerPos: { x: 2.5, y: 5.5 },
+        playerDir: 'right',
+        moveTarget: null,
+        walkAnimTime: 0,
+
+        asdarOpen: false,
+        asdarStep: 'materi',
+        asdarQuizIndex: 0,
+        asdarAnswers: [null, null, null, null, null],
+        asdarSubmitted: false,
+        asdarPassed: false,
+        asdarCompletedCount: 0,
+
+        activeSign: null,
+        signPracticeSelected: null,
+        signPracticeChecked: false,
+
+        mapStage: 'slime',
+        questionIndex: 0,
+        selectedOption: null,
+        answeredState: null,
+        correctInStage: 0,
+        bossMistakes: 0,
+        combatFailedReason: null,
+
+        learningModalOpen: false,
+        learningTab: 'tujuan',
+        practiceFilterMap: 1,
+        practiceIndex: 0,
+        practiceSelected: null,
+        practiceChecked: false,
+        practiceAnswersByKey: {},
+
+        reflectionText: '',
+        reflectionSaved: false
+      };
+    }
+
+    function normalizeLoadedState(parsed) {
+      const base = createDefaultState();
+      if (!parsed || typeof parsed !== 'object') return base;
+      const cleanName = typeof parsed.playerName === 'string' ? parsed.playerName.slice(0, 18) : '';
+      const completedMaps = Array.isArray(parsed.completedMaps)
+        ? Array.from(new Set(parsed.completedMaps.map(Number).filter((n) => [1, 2, 3, 4].includes(n)))).sort()
+        : [];
+      const defeatedSlimes = Array.isArray(parsed.defeatedSlimes)
+        ? Array.from(new Set(parsed.defeatedSlimes.map(Number).filter((n) => [1, 2, 3, 4].includes(n)))).sort()
+        : [];
+      const defeatedBosses = Array.isArray(parsed.defeatedBosses)
+        ? Array.from(new Set(parsed.defeatedBosses.map(Number).filter((n) => [1, 2, 3, 4].includes(n)))).sort()
+        : [];
+
+      return {
+        ...base,
+        ...parsed,
+        playerName: cleanName,
+        hasNamedCharacter: Boolean(parsed.hasNamedCharacter && cleanName.trim()),
+        soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+        musicEnabled: typeof parsed.musicEnabled === 'boolean' ? parsed.musicEnabled : true,
+        bugReportUrl:
+          typeof parsed.bugReportUrl === 'string' && parsed.bugReportUrl.trim()
+            ? parsed.bugReportUrl.trim()
+            : BUG_REPORT_URL,
+        teacherUnlockAll: Boolean(parsed.teacherUnlockAll),
+        currentMapId: [1, 2, 3, 4].includes(Number(parsed.currentMapId)) ? Number(parsed.currentMapId) : 1,
+        completedMaps,
+        defeatedSlimes,
+        defeatedBosses,
+        lastSavedAt: typeof parsed.lastSavedAt === 'string' ? parsed.lastSavedAt : null,
+        playerPos:
+          parsed.playerPos &&
+          typeof parsed.playerPos.x === 'number' &&
+          typeof parsed.playerPos.y === 'number'
+            ? { x: parsed.playerPos.x, y: parsed.playerPos.y }
+            : { ...base.playerPos },
+        asdarAnswers:
+          Array.isArray(parsed.asdarAnswers) && parsed.asdarAnswers.length === 5
+            ? parsed.asdarAnswers.map((v) => (typeof v === 'number' && v >= 0 && v <= 3 ? v : null))
+            : [null, null, null, null, null],
+        practiceAnswersByKey:
+          parsed.practiceAnswersByKey && typeof parsed.practiceAnswersByKey === 'object'
+            ? parsed.practiceAnswersByKey
+            : {}
+      };
+    }
+
+    function loadState() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const legacyKey of LEGACY_STORAGE_KEYS) {
+            const candidate = localStorage.getItem(legacyKey);
+            if (candidate) {
+              raw = candidate;
+              break;
+            }
+          }
+        }
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        return normalizeLoadedState(parsed);
+      } catch (_) {
+        return createDefaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function getDisplayName() {
+      const n = (state.playerName || '').trim();
+      return n || 'Penambang';
+    }
+
+    function saveState() {
+      try {
+        state.lastSavedAt = new Date().toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        const snapshot = {
+          view: state.view,
+          playerName: state.playerName,
+          hasNamedCharacter: state.hasNamedCharacter,
+          soundEnabled: state.soundEnabled,
+          musicEnabled: state.musicEnabled,
+          bugReportUrl: state.bugReportUrl || BUG_REPORT_URL,
+          teacherUnlockAll: state.teacherUnlockAll,
+          currentMapId: state.currentMapId,
+          completedMaps: state.completedMaps,
+          defeatedSlimes: state.defeatedSlimes,
+          defeatedBosses: state.defeatedBosses,
+          lastSavedAt: state.lastSavedAt,
+          playerPos: state.playerPos,
+          playerDir: state.playerDir,
+          asdarStep: state.asdarStep,
+          asdarQuizIndex: state.asdarQuizIndex,
+          asdarAnswers: state.asdarAnswers,
+          asdarSubmitted: state.asdarSubmitted,
+          asdarPassed: state.asdarPassed,
+          asdarCompletedCount: state.asdarCompletedCount,
+          mapStage: state.mapStage,
+          questionIndex: state.questionIndex,
+          selectedOption: state.selectedOption,
+          answeredState: state.answeredState,
+          correctInStage: state.correctInStage,
+          bossMistakes: state.bossMistakes,
+          combatFailedReason: state.combatFailedReason,
+          learningTab: state.learningTab,
+          practiceFilterMap: state.practiceFilterMap,
+          practiceIndex: state.practiceIndex,
+          practiceAnswersByKey: state.practiceAnswersByKey,
+          reflectionText: state.reflectionText,
+          reflectionSaved: state.reflectionSaved
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      } catch (_) {}
+    }
+
+    function areAllMapsCompleted() {
+    return [1, 2, 3, 4].every((id) => state.completedMaps.includes(id));
+  }
+
+  function isLearningModuleUnlocked() {
+    return state.teacherUnlockAll || areAllMapsCompleted();
+  }
+
+  function openAccessPassModal() {
+    SoundFX.click();
+    const modal = document.getElementById('access-pass-modal');
+    const input = document.getElementById('quick-access-password-input');
+    const errEl = document.getElementById('access-pass-error');
+    if (errEl) {
+      errEl.textContent = '';
+      errEl.classList.add('hidden');
+    }
+    if (input) input.value = '';
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    setTimeout(() => {
+      if (input) input.focus();
+    }, 60);
+  }
+
+  function closeAccessPassModal() {
+    SoundFX.click();
+    const modal = document.getElementById('access-pass-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  function handleAccessPassSubmit(event) {
+    event.preventDefault();
+    const input = document.getElementById('quick-access-password-input');
+    const errEl = document.getElementById('access-pass-error');
+    const entered = ((input && input.value) || '').trim();
+    if (entered === 'IBNU12') {
+      state.teacherUnlockAll = true;
+      SoundFX.correct();
+      saveState();
+      closeAccessPassModal();
+      showToast('Akses Cepat aktif! Semua map dan Modul Belajar telah dibuka.', 'success');
+      renderApp();
+    } else {
+      SoundFX.wrong();
+      if (errEl) {
+        errEl.textContent = 'Katasandi salah. Silakan coba lagi.';
+        errEl.classList.remove('hidden');
+      }
+    }
+  }
+
+  function openNameModal() {
+    SoundFX.click();
+    const modal = document.getElementById('name-modal');
+    const input = document.getElementById('character-name-input');
+    if (input) input.value = state.playerName || '';
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    setTimeout(() => {
+      if (input) input.focus();
+    }, 60);
+  }
+
+  function closeNameModal() {
+    SoundFX.click();
+    const modal = document.getElementById('name-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  function handleSaveCharacterName(event) {
+    event.preventDefault();
+    const input = document.getElementById('character-name-input');
+    const cleaned = ((input && input.value) || '').trim().slice(0, 18);
+    state.playerName = cleaned || 'Penambang';
+    state.hasNamedCharacter = true;
+    SoundFX.correct();
+    saveState();
+    closeNameModal();
+    showToast(`Nama karakter disimpan: ${getDisplayName()}`, 'success');
+    renderApp();
+  }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    saveState();
+    if (state.soundEnabled) SoundFX.click();
+    renderApp();
+  }
+
+  function getActiveBugReportUrl() {
+    return 'https://lapor-projek01.netlify.app';
+  }
+
+  function openSettingsModal() {
+    if (typeof SoundFX !== 'undefined' && SoundFX.click) SoundFX.click();
+    renderSettingsModal();
+    const modal = document.getElementById('settings-modal');
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+  }
+
+  function closeSettingsModal() {
+    if (typeof SoundFX !== 'undefined' && SoundFX.click) SoundFX.click();
+    const modal = document.getElementById('settings-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  function handleBugReportClick() {
+    if (typeof SoundFX !== 'undefined' && SoundFX.click) SoundFX.click();
+    const targetUrl = getActiveBugReportUrl();
+    saveState();
+    showToast('Membuka situs Laporkan Bug di tab baru...', 'info');
+    return targetUrl;
+  }
+
+  function renderSettingsModal() {
+    const modal = document.getElementById('settings-modal');
+    const body = document.getElementById('settings-modal-body');
+    if (!modal || !body) return;
+
+    const bugUrl = getActiveBugReportUrl();
+    const sfxOn = Boolean(state.soundEnabled);
+    const bgmOn = Boolean(state.musicEnabled);
+
+    body.innerHTML = `
+      <div class="space-y-4">
+        <!-- Toggle SFX -->
+        <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs sm:text-sm font-extrabold text-white">SFX (Efek Suara)</div>
+            <p class="text-[11px] sm:text-xs text-slate-400">Suara langkah kaki, klik tombol, jawaban benar/salah, dan kemenangan.</p>
+          </div>
+          <button
+            type="button"
+            onclick="toggleSound(); renderSettingsModal();"
+            class="pixel-btn px-3.5 py-2 text-xs font-extrabold shrink-0 ${
+              sfxOn ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-300'
+            }"
+          >
+            ${sfxOn ? '🔊 SFX ON' : '🔇 SFX OFF'}
+          </button>
+        </div>
+
+        <!-- Toggle BGMusic -->
+        <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs sm:text-sm font-extrabold text-white">BGMusic (Musik Latar)</div>
+            <p class="text-[11px] sm:text-xs text-slate-400">${MusicEngine.getStatusLabel()}</p>
+          </div>
+          <button
+            type="button"
+            onclick="toggleMusic(); renderSettingsModal();"
+            class="pixel-btn px-3.5 py-2 text-xs font-extrabold shrink-0 ${
+              bgmOn ? 'bg-indigo-400 text-slate-950' : 'bg-slate-800 text-slate-300'
+            }"
+          >
+            ${bgmOn ? '🎵 BGM ON' : '🎵 BGM OFF'}
+          </button>
+        </div>
+
+        <!-- Laporkan Bug ke Website Eksternal -->
+        <div class="bg-slate-900/90 border border-rose-500/30 rounded-xl p-4 flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <div class="text-xs sm:text-sm font-extrabold text-rose-300">Laporkan Bug</div>
+            <p class="text-[11px] sm:text-xs text-slate-400">Langsung menuju https://lapor-projek01.netlify.app di tab baru.</p>
+          </div>
+          <a
+            href="https://lapor-projek01.netlify.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            onclick="handleBugReportClick()"
+            class="pixel-btn px-4 py-2 bg-rose-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 no-underline"
+          >
+            <span>🐛 Laporkan Bug ↗</span>
+          </a>
+        </div>
+      </div>
+    `;
+  }
+
+  function goToHub() {
+    SoundFX.click();
+    state.view = 'hub';
+    state.moveTarget = null;
+    state.asdarOpen = false;
+    state.activeSign = null;
+    saveState();
+    renderApp();
+  }
+
+  function enterMap(mapId) {
+    SoundFX.click();
+    if (!isMapUnlocked(mapId)) {
+      showToast(`Map ${mapId} masih terkunci! Selesaikan Map ${mapId - 1} atau aktifkan Akses Cepat.`, 'warn');
+      return;
+    }
+    state.currentMapId = mapId;
+    state.view = 'map';
+    state.playerPos = { x: 2.5, y: 5.5 };
+    state.moveTarget = null;
+    state.asdarOpen = false;
+    state.activeSign = null;
+    saveState();
+    renderApp();
+  }
+
+  function closeAsdarModal() {
+    SoundFX.click();
+    state.asdarOpen = false;
+    saveState();
+    renderApp();
+  }
+
+  function goToAsdarQuiz() {
+    SoundFX.click();
+    state.asdarStep = 'quiz';
+    state.asdarQuizIndex = 0;
+    state.asdarSubmitted = false;
+    recountAsdarScore();
+    saveState();
+    renderApp();
+  }
+
+  function recountAsdarScore() {
+    const mapObj = getMapById(1);
+    let score = 0;
+    for (let i = 0; i < mapObj.asdarQuestions.length; i++) {
+      if (state.asdarAnswers[i] === mapObj.asdarQuestions[i].answer) {
+        score += 1;
+      }
+    }
+    state.asdarCompletedCount = score;
+  }
+
+  function selectAsdarAnswer(qIdx, optIdx) {
+    const mapObj = getMapById(1);
+    const q = mapObj.asdarQuestions[qIdx];
+    if (!q) return;
+    state.asdarAnswers[qIdx] = optIdx;
+    state.asdarSubmitted = false;
+    recountAsdarScore();
+    saveState();
+    if (optIdx === q.answer) SoundFX.correct();
+    else SoundFX.wrong();
+    renderApp();
+  }
+
+  function submitAsdarQuiz() {
+    recountAsdarScore();
+    state.asdarSubmitted = true;
+    state.asdarPassed = state.asdarCompletedCount >= 4;
+    saveState();
+    if (state.asdarPassed) {
+      SoundFX.victory();
+      showToast(`Lulus latihan Asdar sang Veteran (${state.asdarCompletedCount}/5 benar)!`, 'success');
+    } else {
+      SoundFX.wrong();
+      showToast(`Skor ${state.asdarCompletedCount}/5. Minimal 4/5 benar untuk lulus—silakan Ulang Soal.`, 'warn');
+    }
+    renderApp();
+  }
+
+  function retryAsdarQuiz() {
+    SoundFX.click();
+    state.asdarAnswers = [null, null, null, null, null];
+    state.asdarSubmitted = false;
+    state.asdarPassed = false;
+    state.asdarCompletedCount = 0;
+    state.asdarQuizIndex = 0;
+    saveState();
+    renderApp();
+  }
+
+  function getStageQuestions() {
+    const mapObj = getMapById(state.currentMapId);
+    return state.mapStage === 'boss' ? mapObj.bossQuestions : mapObj.slimeQuestions;
+  }
+
+  function startCombat(stage) {
+    SoundFX.click();
+    state.view = 'combat';
+    state.mapStage = stage === 'boss' ? 'boss' : 'slime';
+    state.questionIndex = 0;
+    state.selectedOption = null;
+    state.answeredState = null;
+    state.correctInStage = 0;
+    state.bossMistakes = 0;
+    state.combatFailedReason = null;
+    saveState();
+    renderApp();
+  }
+
+  function retryCombatStage() {
+    startCombat(state.mapStage);
+  }
+
+  function chooseCombatOption(idx) {
+    if (state.answeredState) return;
+    SoundFX.click();
+    state.selectedOption = idx;
+    renderApp();
+  }
+
+  function submitCombatAnswer() {
+    if (state.selectedOption === null || state.answeredState) return;
+    const questions = getStageQuestions();
+    const q = questions[state.questionIndex];
+    if (!q) return;
+
+    const isCorrect = state.selectedOption === q.answer;
+    state.answeredState = {
+      isCorrect,
+      explanation: q.explanation
+    };
+
+    if (isCorrect) {
+      state.correctInStage += 1;
+      SoundFX.correct();
+    } else {
+      SoundFX.wrong();
+      if (state.mapStage === 'boss') {
+        state.bossMistakes += 1;
+      }
+    }
+
+    const mapObj = getMapById(state.currentMapId);
+    if (state.mapStage === 'boss' && state.bossMistakes > mapObj.maxBossMistakes) {
+      state.combatFailedReason = `Kamu telah membuat ${state.bossMistakes} kesalahan (batas maksimal ${mapObj.maxBossMistakes} kesalahan) saat menghadapi ${mapObj.bossName}. Pelajari kembali materinya lalu coba lagi!`;
+    }
+
+    saveState();
+    renderApp();
+  }
+
+  function nextCombatQuestion() {
+    if (state.combatFailedReason) return;
+    const questions = getStageQuestions();
+    if (state.questionIndex + 1 < questions.length) {
+      SoundFX.click();
+      state.questionIndex += 1;
+      state.selectedOption = null;
+      state.answeredState = null;
+      saveState();
+      renderApp();
+      return;
+    }
+
+    const mapId = state.currentMapId;
+    const mapObj = getMapById(mapId);
+
+    if (state.mapStage === 'slime') {
+      if (!state.defeatedSlimes.includes(mapId)) {
+        state.defeatedSlimes.push(mapId);
+      }
+      SoundFX.correct();
+      showToast(`${mapObj.slimeName} berhasil dikalahkan! Kini warnanya abu-abu.`, 'success');
+      state.view = 'map';
+      state.selectedOption = null;
+      state.answeredState = null;
+      saveState();
+      renderApp();
+      return;
+    }
+
+    if (state.bossMistakes <= mapObj.maxBossMistakes) {
+      if (!state.defeatedBosses.includes(mapId)) {
+        state.defeatedBosses.push(mapId);
+      }
+      if (!state.completedMaps.includes(mapId)) {
+        state.completedMaps.push(mapId);
+      }
+      SoundFX.victory();
+      showToast(`${mapObj.bossName} berhasil dikalahkan! Pintu Goa telah terbuka.`, 'success');
+      state.view = 'map';
+      state.selectedOption = null;
+      state.answeredState = null;
+      saveState();
+      renderApp();
+    } else {
+      state.combatFailedReason = `Kesalahan melebihi batas maksimal (${mapObj.maxBossMistakes} kesalahan). Silakan coba lawan ${mapObj.bossName} kembali.`;
+      saveState();
+      renderApp();
+    }
+  }
+
+  function resetAllProgressLocal() {
+      SoundFX.click();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        LEGACY_STORAGE_KEYS.forEach((k) => {
+          try { localStorage.removeItem(k); } catch (_) {}
+        });
+      } catch (_) {}
+      state = createDefaultState();
+      state.learningModalOpen = false;
+      saveState();
+      showToast('Seluruh progres lokal telah direset ke awal.', 'info');
+      renderApp();
+      setTimeout(() => openNameModal(), 100);
+    }
+
+    function isSlimeDefeated(mapId) {
+      return state.defeatedSlimes.includes(mapId);
+    }
+
+    function isBossDefeated(mapId) {
+      return state.defeatedBosses.includes(mapId) || state.completedMaps.includes(mapId);
+    }
+
+    function canEnterCavePortal(mapId) {
+      if (state.teacherUnlockAll) return true;
+      if (mapId === 1) {
+        return state.completedMaps.includes(1) || isBossDefeated(1);
+      }
+      return isBossDefeated(mapId);
+    }
+
+    /* =========================================================================
+       TOAST & PARTIKEL PIKSEL
+       ========================================================================= */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colorMap = {
+        info: 'bg-slate-900 border-sky-400 text-sky-100',
+        success: 'bg-emerald-950 border-emerald-400 text-emerald-100',
+        warn: 'bg-amber-950 border-amber-400 text-amber-100',
+        error: 'bg-rose-950 border-rose-500 text-rose-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-lg animate-pop ${colorMap[type] || colorMap.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 260);
+      }, 3000);
+    }
+
+    const PixelParticles = (() => {
+      const canvas = document.getElementById('particle-layer');
+      const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+      const particles = [];
+
+      function resize() {
+        if (!canvas) return;
+        const w = Math.max(1, window.innerWidth || 800);
+        const h = Math.max(1, window.innerHeight || 600);
+        canvas.width = w;
+        canvas.height = h;
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      function spawn(x, y, color = '#fbbf24', count = 12) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const speed = 1.5 + Math.random() * 3.2;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.2,
+            size: 5 + Math.floor(Math.random() * 4),
+            color,
+            life: 28 + Math.floor(Math.random() * 14)
+          });
+        }
+      }
+
+      function tick() {
+        try {
+          if (ctx && canvas && canvas.width > 0 && canvas.height > 0) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+              const p = particles[i];
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vy += 0.14;
+              p.life -= 1;
+              if (p.life <= 0) {
+                particles.splice(i, 1);
+                continue;
+              }
+              ctx.globalAlpha = Math.max(0, p.life / 35);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+            }
+            ctx.globalAlpha = 1;
+          }
+        } catch (_) {}
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+      return { spawn };
+    })();
+
+    /* =========================================================================
+       SPRITE PIKSEL & ENTITAS PETA
+       ========================================================================= */
+    const HERO_SPRITE_A = [
+      '.....RRRRRR.....',
+      '....RRRRRRRR....',
+      '....SSSSSSSS....',
+      '...SBEESSEBES...',
+      '...SSSSSSSSSS...',
+      '....TTTTTTTT....',
+      '...BBBBBBBBBB...',
+      '..BB.BBBBBB.BB..',
+      '..YY.BBBBBB.YY..',
+      '.....LLLLLL.....',
+      '....LLL..LLL....',
+      '....KKK..KKK....',
+      '................',
+      '................',
+      '................',
+      '................'
+    ];
+
+    const HERO_SPRITE_B = [
+      '................',
+      '.....RRRRRR.....',
+      '....RRRRRRRR....',
+      '....SSSSSSSS....',
+      '...SBEESSEBES...',
+      '...SSSSSSSSSS...',
+      '....TTTTTTTT....',
+      '...BBBBBBBBBB...',
+      '..BB.BBBBBB.BB..',
+      '..YY.BBBBBB.YY..',
+      '.....LLLLLL.....',
+      '...LLL....LLL...',
+      '...KKK....KKK...',
+      '................',
+      '................',
+      '................'
+    ];
+
+    const ASDAR_SPRITE = [
+      '.....WWWWWW.....',
+      '....WWWWWWWW....',
+      '...SSSSWWWWSS...',
+      '...SBEESSEBES...',
+      '...SSSSWWWWSS...',
+      '....WWWWWWWW....',
+      '...GGGGGGGGGG...',
+      '..GG.GGGGGG.GG..',
+      '..YY.GGGGGG.YY..',
+      '.....LLLLLL.....',
+      '....LLL..LLL....',
+      '....KKK..KKK....',
+      '................',
+      '................',
+      '................',
+      '................'
+    ];
+
+    const VILLAGER_SPRITE = [
+      '.....GGGGGG.....',
+      '....GGGGGGGG....',
+      '....SSSSSSSS....',
+      '...SBEESSEBES...',
+      '...SSSSSSSSSS...',
+      '....TTTTTTTT....',
+      '...GGGGGGGGGG...',
+      '..GG.GGGGGG.GG..',
+      '..YY.GGGGGG.YY..',
+      '.....LLLLLL.....',
+      '....LLL..LLL....',
+      '....KKK..KKK....',
+      '................',
+      '................',
+      '................',
+      '................'
+    ];
+
+    const SLIME_SPRITE = [
+      '................',
+      '................',
+      '.....CCCCCC.....',
+      '...CCCCCCCCCC...',
+      '..CCCCCCCCCCCC..',
+      '.CCWWCCCCCCWWCC.',
+      '.CCKKCCCCCCKKCC.',
+      '.CCCCCCCCCCCCCC.',
+      '.CCCCCCCCCCCCCC.',
+      '..CCCCCCCCCCCC..',
+      '...CCCCCCCCCC...',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ];
+
+    const BOSS_SPRITE = [
+      '...MM......MM...',
+      '..MMMM....MMMM..',
+      '...MMMMMMMMMM...',
+      '..MMRRRRRRRRMM..',
+      '.MMRRYYRRYYRRMM.',
+      '.MMRRRRRRRRRRMM.',
+      '..MMMMMMMMMMMM..',
+      '.MMM.MMMMMM.MMM.',
+      'MMM..MMMMMM..MMM',
+      '.....MM..MM.....',
+      '....MM....MM....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ];
+
+    const PORTAL_SPRITE = [
+      '....KKKKKKKK....',
+      '..KKKKKKKKKKKK..',
+      '.KKDDDDDDDDDDKK.',
+      '.KDD........DDK.',
+      '.KDD..YYYY..DDK.',
+      '.KDD........DDK.',
+      '.KDD........DDK.',
+      '.KDD........DDK.',
+      '.KDD........DDK.',
+      '.KKKKKKKKKKKKKK.',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ];
+
+    const SIGN_SPRITE = [
+      '................',
+      '..WWWWWWWWWWWW..',
+      '.WWYYYYYYYYYYWW.',
+      '.WWYYYYYYYYYYWW.',
+      '.WWYYYYYYYYYYWW.',
+      '..WWWWWWWWWWWW..',
+      '.....WWWWWW.....',
+      '.....WWWWWW.....',
+      '.....WWWWWW.....',
+      '.....WWWWWW.....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ];
+
+    const COLOR_MAP = {
+      R: '#ef4444',
+      S: '#fed7aa',
+      B: '#3b82f6',
+      E: '#0f172a',
+      T: '#f59e0b',
+      Y: '#facc15',
+      L: '#1e3a8a',
+      K: '#1e293b',
+      W: '#e2e8f0',
+      G: '#10b981',
+      C: '#22d3ee',
+      M: '#f43f5e',
+      D: '#020617'
+    };
+
+    const GRAY_MAP = {
+      R: '#6b7280',
+      S: '#9ca3af',
+      B: '#64748b',
+      E: '#1f2937',
+      T: '#78716c',
+      Y: '#a1a1aa',
+      L: '#475569',
+      K: '#334155',
+      W: '#cbd5e1',
+      G: '#6b7280',
+      C: '#94a3b8',
+      M: '#64748b',
+      D: '#111827'
+    };
+
+    function drawPixelMatrix(ctx, matrix, dx, dy, size, grayscale = false) {
+      if (!ctx || !Array.isArray(matrix) || !matrix.length) return;
+      const rows = matrix.length;
+      const cols = matrix[0].length;
+      const pxW = size / cols;
+      const pxH = size / rows;
+      const palette = grayscale ? GRAY_MAP : COLOR_MAP;
+      for (let r = 0; r < rows; r++) {
+        const line = matrix[r];
+        for (let c = 0; c < cols; c++) {
+          const ch = line[c];
+          if (ch === '.') continue;
+          ctx.fillStyle = palette[ch] || (grayscale ? '#9ca3af' : '#ffffff');
+          ctx.fillRect(
+            Math.floor(dx + c * pxW),
+            Math.floor(dy + r * pxH),
+            Math.ceil(pxW),
+            Math.ceil(pxH)
+          );
+        }
+      }
+    }
+
+    function getMapById(id) {
+      return MAPS_DATA.find((m) => m.id === id) || MAPS_DATA[0];
+    }
+
+    function isMapUnlocked(mapId) {
+      if (mapId === 1) return true;
+      if (state.teacherUnlockAll) return true;
+      return state.completedMaps.includes(mapId - 1);
+    }
+
+    function getMapEntities(mapId) {
+      if (mapId === 1) {
+        return [
+          { id: 'sign', label: 'Papan Desa', x: 5.5, y: 2.5, type: 'sign' },
+          { id: 'villager', label: 'Warga Desa', x: 3.8, y: 7.5, type: 'villager' },
+          { id: 'asdar', label: 'Asdar sang Veteran', x: 6.5, y: 6.5, type: 'asdar' },
+          { id: 'slime', label: 'Monster Desa', x: 10.5, y: 4.5, type: 'slime' },
+          { id: 'boss', label: 'Golem Gerbang', x: 12.5, y: 7.5, type: 'boss' },
+          { id: 'cave', label: 'Pintu Masuk Goa (Map 2)', x: 14.0, y: 3.0, type: 'cave', targetMapId: 2 }
+        ];
+      }
+      const m = getMapById(mapId);
+      const nextMapId = mapId < 4 ? mapId + 1 : null;
+      return [
+        { id: 'sign', label: 'Tanda Goa', x: 5.5, y: 2.8, type: 'sign' },
+        { id: 'slime', label: m.slimeName, x: 9.2, y: 5.5, type: 'slime' },
+        { id: 'boss', label: m.bossName, x: 12.2, y: 5.5, type: 'boss' },
+        {
+          id: 'cave',
+          label: nextMapId ? `Pintu Goa (Map ${nextMapId})` : 'Pintu Goa Puncak',
+          x: 14.2,
+          y: 3.2,
+          type: 'cave',
+          targetMapId: nextMapId
+        }
+      ];
+    }
+
+    /* =========================================================================
+       RENDER KANVAS PETA, DEKORASI & PERGERAKAN DELTA-TIME AMAN
+       ========================================================================= */
+    const TILE_COLS = 16;
+    const TILE_ROWS = 11;
+    let mapCanvas = null;
+    let lastFrameTime = performance.now();
+
+    function drawVillagerHouse(ctx, hx, hy, unit) {
+      const w = unit * 1.45;
+      const h = unit * 1.1;
+      // Dinding kayu
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(hx - w / 2, hy - h * 0.15, w, h * 0.65);
+      // Atap segitiga piksel
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(hx - w * 0.62, hy - h * 0.12);
+      ctx.lineTo(hx, hy - h * 0.78);
+      ctx.lineTo(hx + w * 0.62, hy - h * 0.12);
+      ctx.closePath();
+      ctx.fill();
+      // Pintu & jendela
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(hx - w * 0.14, hy + h * 0.12, w * 0.28, h * 0.38);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(hx - w * 0.36, hy + h * 0.04, w * 0.16, h * 0.16);
+      ctx.fillRect(hx + w * 0.20, hy + h * 0.04, w * 0.16, h * 0.16);
+    }
+
+    function drawCaveRockCluster(ctx, rx, ry, unit, accentColor, scale = 1) {
+      const s = unit * scale;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(rx - s * 0.42, ry - s * 0.12, s * 0.84, s * 0.42);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(rx - s * 0.28, ry - s * 0.32, s * 0.56, s * 0.36);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(rx - s * 0.12, ry - s * 0.48, s * 0.24, s * 0.22);
+      // Aksen mineral goa
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(rx - s * 0.22, ry - s * 0.18, s * 0.12, s * 0.12);
+    }
+
+    function renderMapCanvas() {
+      try {
+        mapCanvas = document.getElementById('game-map-canvas');
+        if (!mapCanvas || !mapCanvas.getContext) return;
+        const parent = mapCanvas.parentElement;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const parentRect = parent ? parent.getBoundingClientRect() : null;
+        const cssW = Math.max(320, Math.round((parentRect && parentRect.width) || mapCanvas.clientWidth || 640));
+        const cssH = Math.max(240, Math.round((parentRect && parentRect.height) || mapCanvas.clientHeight || 400));
+
+        const targetW = Math.max(1, Math.round(cssW * dpr));
+        const targetH = Math.max(1, Math.round(cssH * dpr));
+        if (mapCanvas.width !== targetW || mapCanvas.height !== targetH) {
+          mapCanvas.width = targetW;
+          mapCanvas.height = targetH;
+        }
+
+        const ctx = mapCanvas.getContext('2d');
+        if (!ctx) return;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.imageSmoothingEnabled = false;
+
+        const mapObj = getMapById(state.currentMapId);
+        const tileW = cssW / TILE_COLS;
+        const tileH = cssH / TILE_ROWS;
+        const unit = Math.max(16, Math.min(tileW, tileH));
+
+        // Latar ubin & jalur setapak
+        for (let r = 0; r < TILE_ROWS; r++) {
+          for (let c = 0; c < TILE_COLS; c++) {
+            const x = c * tileW;
+            const y = r * tileH;
+            ctx.fillStyle = (r + c) % 2 === 0 ? mapObj.palette.groundA : mapObj.palette.groundB;
+            ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(tileW + 0.5), Math.ceil(tileH + 0.5));
+
+            const isMainRoad = r === 5 && c >= 1 && c <= 13;
+            const isBranchUp = c === 6 && r >= 2 && r <= 7;
+            const isBranchCave = r === 3 && c >= 11 && c <= 14;
+            if (isMainRoad || isBranchUp || isBranchCave) {
+              ctx.fillStyle = mapObj.palette.path;
+              ctx.fillRect(Math.floor(x + 2), Math.floor(y + 2), Math.ceil(tileW - 4), Math.ceil(tileH - 4));
+              ctx.strokeStyle = mapObj.palette.pathBorder;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(Math.floor(x + 2.5), Math.floor(y + 2.5), Math.ceil(tileW - 5), Math.ceil(tileH - 5));
+            }
+          }
+        }
+
+        const nowSec = performance.now() / 1000;
+
+        if (state.currentMapId === 1) {
+          // Dekorasi Map 1: Pepohonan lebat di pinggir, rumah warga desa, dan obor berkelap-kelip
+          for (let c = 0; c < TILE_COLS; c++) {
+            const txTop = (c + 0.5) * tileW;
+            const tyTop = 0.55 * tileH;
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(txTop - unit * 0.1, tyTop + unit * 0.1, unit * 0.2, unit * 0.35);
+            ctx.fillStyle = c % 2 === 0 ? '#16a34a' : '#15803d';
+            ctx.fillRect(txTop - unit * 0.38, tyTop - unit * 0.28, unit * 0.76, unit * 0.45);
+
+            const txBot = (c + 0.5) * tileW;
+            const tyBot = (TILE_ROWS - 0.55) * tileH;
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(txBot - unit * 0.1, tyBot + unit * 0.1, unit * 0.2, unit * 0.35);
+            ctx.fillStyle = c % 2 === 0 ? '#15803d' : '#16a34a';
+            ctx.fillRect(txBot - unit * 0.38, tyBot - unit * 0.28, unit * 0.76, unit * 0.45);
+          }
+
+          drawVillagerHouse(ctx, 2.2 * tileW, 2.3 * tileH, unit);
+          drawVillagerHouse(ctx, 8.8 * tileW, 2.1 * tileH, unit);
+          drawVillagerHouse(ctx, 2.2 * tileW, 8.8 * tileH, unit);
+
+          // Obor di sepanjang jalan desa
+          const torchCoords = [
+            { x: 4.0, y: 4.3 },
+            { x: 8.0, y: 4.3 },
+            { x: 11.5, y: 2.3 },
+            { x: 9.0, y: 6.4 }
+          ];
+          torchCoords.forEach((tc, idx) => {
+            const ox = tc.x * tileW;
+            const oy = tc.y * tileH;
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(ox - 3, oy, 6, 11);
+            const flicker = 0.75 + 0.25 * Math.sin(nowSec * 11 + idx * 1.7);
+            ctx.fillStyle = '#fb923c';
+            ctx.globalAlpha = flicker;
+            ctx.fillRect(ox - 5, oy - 6 + Math.cos(nowSec * 12 + idx) * 1.5, 10, 7);
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(ox - 3, oy - 4, 6, 4);
+            ctx.globalAlpha = 1;
+          });
+        } else {
+          // Dekorasi Map 2–4: Bebatuan goa (stalagmit & bongkahan batu) + obor & kristal
+          const rockSpots = [
+            { x: 1.5, y: 1.4, s: 1.05 },
+            { x: 3.6, y: 1.2, s: 0.85 },
+            { x: 8.2, y: 1.3, s: 1.1 },
+            { x: 10.8, y: 1.4, s: 0.9 },
+            { x: 1.6, y: 9.4, s: 1.0 },
+            { x: 4.5, y: 9.5, s: 1.15 },
+            { x: 8.0, y: 9.4, s: 0.9 },
+            { x: 11.3, y: 9.4, s: 1.1 },
+            { x: 14.3, y: 8.8, s: 1.05 }
+          ];
+          rockSpots.forEach((rk) => {
+            drawCaveRockCluster(ctx, rk.x * tileW, rk.y * tileH, unit, mapObj.palette.accent, rk.s);
+          });
+
+          for (let i = 0; i < 4; i++) {
+            const tx = (2.8 + i * 3.1) * tileW;
+            const ty = 4.2 * tileH;
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(tx - 3, ty, 6, 9);
+            ctx.fillStyle = '#fb923c';
+            ctx.globalAlpha = 0.75 + 0.25 * Math.sin(nowSec * 10 + i);
+            ctx.fillRect(tx - 5, ty - 6, 10, 7);
+            ctx.globalAlpha = 1;
+          }
+        }
+
+        // Penanda klik tujuan gerak
+        if (state.moveTarget) {
+          const tx = state.moveTarget.x * tileW;
+          const ty = state.moveTarget.y * tileH;
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(tx - 8, ty - 8, 16, 16);
+        }
+
+        // Gambar entitas interaktif
+        const entities = getMapEntities(state.currentMapId);
+        const bob = Math.sin(nowSec * 4) * 3;
+        const slimeDead = isSlimeDefeated(state.currentMapId);
+        const bossDead = isBossDefeated(state.currentMapId);
+        const caveOpen = canEnterCavePortal(state.currentMapId);
+
+        entities.forEach((ent) => {
+          const ex = ent.x * tileW;
+          const ey = ent.y * tileH;
+          const spriteSize = Math.max(34, Math.min(54, unit * 1.15));
+
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(ex, ey + spriteSize * 0.38, spriteSize * 0.34, spriteSize * 0.12, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (ent.type === 'asdar') {
+            drawPixelMatrix(ctx, ASDAR_SPRITE, ex - spriteSize / 2, ey - spriteSize / 2 + bob * 0.4, spriteSize, false);
+          } else if (ent.type === 'villager') {
+            drawPixelMatrix(ctx, VILLAGER_SPRITE, ex - spriteSize / 2, ey - spriteSize / 2 + bob * 0.35, spriteSize, false);
+          } else if (ent.type === 'sign') {
+            drawPixelMatrix(ctx, SIGN_SPRITE, ex - spriteSize / 2, ey - spriteSize / 2, spriteSize, false);
+          } else if (ent.type === 'slime') {
+            drawPixelMatrix(ctx, SLIME_SPRITE, ex - spriteSize / 2, ey - spriteSize / 2 + (slimeDead ? 0 : bob * 0.7), spriteSize, slimeDead);
+          } else if (ent.type === 'boss') {
+            drawPixelMatrix(ctx, BOSS_SPRITE, ex - spriteSize / 2, ey - spriteSize / 2 + (bossDead ? 0 : bob * 0.5), spriteSize * 1.15, bossDead);
+          } else if (ent.type === 'cave') {
+            drawPixelMatrix(ctx, PORTAL_SPRITE, ex - spriteSize / 2, ey - spriteSize / 2, spriteSize * 1.15, !caveOpen);
+          }
+
+          ctx.font = 'bold 11px Inter, sans-serif';
+          const badgeText =
+            ent.type === 'slime' && slimeDead
+              ? `${ent.label} (Kalah)`
+              : ent.type === 'boss' && bossDead
+              ? `${ent.label} (Kalah)`
+              : ent.type === 'cave' && !caveOpen
+              ? `${ent.label} (Terkunci)`
+              : ent.label;
+          const textW = ctx.measureText(badgeText).width;
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.84)';
+          ctx.fillRect(Math.round(ex - textW / 2 - 6), Math.round(ey - spriteSize * 0.68 - 13), Math.round(textW + 12), 18);
+          ctx.fillStyle =
+            (ent.type === 'slime' && slimeDead) || (ent.type === 'boss' && bossDead)
+              ? '#9ca3af'
+              : ent.type === 'asdar'
+              ? '#fde047'
+              : ent.type === 'cave'
+              ? caveOpen
+                ? '#4ade80'
+                : '#94a3b8'
+              : '#f8fafc';
+          ctx.textAlign = 'center';
+          ctx.fillText(badgeText, Math.round(ex), Math.round(ey - spriteSize * 0.68));
+        });
+
+        // Gambar sprite pemain
+        const px = state.playerPos.x * tileW;
+        const py = state.playerPos.y * tileH;
+        const heroSize = Math.max(36, Math.min(56, unit * 1.2));
+        const isMoving = Math.abs(state.walkAnimTime) > 0 && (
+          heldKeys.size > 0 || Boolean(dpadDir) || Boolean(state.moveTarget)
+        );
+        const frameMatrix = isMoving && Math.floor(state.walkAnimTime * 7) % 2 === 1 ? HERO_SPRITE_B : HERO_SPRITE_A;
+
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+        ctx.beginPath();
+        ctx.ellipse(px, py + heroSize * 0.4, heroSize * 0.35, heroSize * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawPixelMatrix(ctx, frameMatrix, px - heroSize / 2, py - heroSize / 2, heroSize, false);
+
+        ctx.font = 'bold 11px Inter, sans-serif';
+        const pLabel = getDisplayName();
+        const pW = ctx.measureText(pLabel).width;
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.92)';
+        ctx.fillRect(Math.round(px - pW / 2 - 6), Math.round(py - heroSize * 0.72 - 14), Math.round(pW + 12), 18);
+        ctx.fillStyle = '#022c22';
+        ctx.textAlign = 'center';
+        ctx.fillText(pLabel, Math.round(px), Math.round(py - heroSize * 0.72 - 1));
+
+        ctx.restore();
+      } catch (_) {}
+    }
+
+    const heldKeys = new Set();
+    let dpadDir = null;
+    let stepSoundCooldown = 0;
+    let mapResizeObserver = null;
+
+    function attachMapResizeObserver() {
+      try {
+        if (mapResizeObserver) {
+          mapResizeObserver.disconnect();
+          mapResizeObserver = null;
+        }
+        const canvasEl = document.getElementById('game-map-canvas');
+        const containerEl = canvasEl && canvasEl.parentElement;
+        if (typeof ResizeObserver !== 'undefined' && containerEl) {
+          mapResizeObserver = new ResizeObserver(() => {
+            if (state.view === 'map') {
+              renderMapCanvas();
+            }
+          });
+          mapResizeObserver.observe(containerEl);
+        }
+      } catch (_) {}
+    }
+
+    function setDpad(dir) {
+      dpadDir = dir;
+      if (dir) {
+        state.moveTarget = null;
+        state.playerDir = dir;
+      }
+    }
+
+    function updateMovement(dt) {
+      try {
+        if (state.view !== 'map') return;
+        if (state.asdarOpen || state.activeSign || state.learningModalOpen) return;
+
+        let vx = 0;
+        let vy = 0;
+
+        if (heldKeys.has('ArrowLeft') || heldKeys.has('KeyA') || dpadDir === 'left') vx -= 1;
+        if (heldKeys.has('ArrowRight') || heldKeys.has('KeyD') || dpadDir === 'right') vx += 1;
+        if (heldKeys.has('ArrowUp') || heldKeys.has('KeyW') || dpadDir === 'up') vy -= 1;
+        if (heldKeys.has('ArrowDown') || heldKeys.has('KeyS') || dpadDir === 'down') vy += 1;
+
+        const speed = 4.6;
+
+        if (vx !== 0 || vy !== 0) {
+          const len = Math.hypot(vx, vy);
+          vx /= len;
+          vy /= len;
+          const oldX = state.playerPos.x;
+          const oldY = state.playerPos.y;
+          state.playerPos.x = Math.max(1.0, Math.min(TILE_COLS - 1.0, state.playerPos.x + vx * speed * dt));
+          state.playerPos.y = Math.max(1.0, Math.min(TILE_ROWS - 1.0, state.playerPos.y + vy * speed * dt));
+          state.walkAnimTime += dt;
+          stepSoundCooldown -= dt;
+          if (stepSoundCooldown <= 0) {
+            SoundFX.step();
+            stepSoundCooldown = 0.22;
+            const canvasEl = document.getElementById('game-map-canvas');
+            if (canvasEl) {
+              const rect = canvasEl.getBoundingClientRect();
+              const dustX = rect.left + (oldX / TILE_COLS) * rect.width;
+              const dustY = rect.top + (oldY / TILE_ROWS) * rect.height + 10;
+              PixelParticles.spawn(dustX, dustY, '#cbd5e1', 2);
+            }
+          }
+        } else if (state.moveTarget) {
+          const dx = state.moveTarget.x - state.playerPos.x;
+          const dy = state.moveTarget.y - state.playerPos.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 0.12) {
+            state.playerPos.x = state.moveTarget.x;
+            state.playerPos.y = state.moveTarget.y;
+            state.moveTarget = null;
+          } else {
+            state.playerPos.x += (dx / dist) * speed * dt;
+            state.playerPos.y += (dy / dist) * speed * dt;
+            state.walkAnimTime += dt;
+            stepSoundCooldown -= dt;
+            if (stepSoundCooldown <= 0) {
+              SoundFX.step();
+              stepSoundCooldown = 0.22;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    let rafId = null;
+
+    function gameLoop(now) {
+      try {
+        const currentNow = typeof now === 'number' && Number.isFinite(now) ? now : performance.now();
+        const dt = Math.min(0.05, Math.max(0.001, (currentNow - lastFrameTime) / 1000));
+        lastFrameTime = currentNow;
+        updateMovement(dt);
+        if (state.view === 'map') {
+          renderMapCanvas();
+        }
+      } catch (_) {}
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function ensureAnimationLoopAlive() {
+      if (rafId === null) {
+        lastFrameTime = performance.now();
+        rafId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    lastFrameTime = performance.now();
+    rafId = requestAnimationFrame(gameLoop);
+
+    setInterval(() => {
+      try {
+        ensureAnimationLoopAlive();
+        if (state.view === 'map') {
+          renderMapCanvas();
+        }
+      } catch (_) {}
+    }, 1500);
+
+    window.addEventListener('keydown', (e) => {
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      heldKeys.add(e.code);
+      if (e.code === 'KeyE' || e.code === 'Space') {
+        if (state.view === 'map' && !state.asdarOpen && !state.activeSign && !state.learningModalOpen) {
+          interactNearestEntity();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      heldKeys.delete(e.code);
+      if (
+        state.view === 'map' &&
+        !state.asdarOpen &&
+        !state.activeSign &&
+        !state.learningModalOpen &&
+        ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS'].includes(e.code)
+      ) {
+        saveState();
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      saveState();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        saveState();
+      }
+    });
+
+    function handleCanvasClick(event) {
+      if (!mapCanvas || state.view !== 'map') return;
+      if (state.asdarOpen || state.activeSign || state.learningModalOpen) return;
+
+      const rect = mapCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const clickX = event.clientX - rect.left;
+      const clickY = event.clientY - rect.top;
+      const tileX = (clickX / rect.width) * TILE_COLS;
+      const tileY = (clickY / rect.height) * TILE_ROWS;
+
+      const entities = getMapEntities(state.currentMapId);
+      const clickedEnt = entities.find((ent) => Math.hypot(ent.x - tileX, ent.y - tileY) <= 1.25);
+      if (clickedEnt) {
+        const distToPlayer = Math.hypot(clickedEnt.x - state.playerPos.x, clickedEnt.y - state.playerPos.y);
+        if (distToPlayer <= 2.55) {
+          triggerEntity(clickedEnt);
+          return;
+        }
+      }
+
+      state.moveTarget = {
+        x: Math.max(1.0, Math.min(TILE_COLS - 1.0, tileX)),
+        y: Math.max(1.0, Math.min(TILE_ROWS - 1.0, tileY))
+      };
+    }
+
+    function interactNearestEntity() {
+      const entities = getMapEntities(state.currentMapId);
+      let nearest = null;
+      let bestDist = Infinity;
+      for (const ent of entities) {
+        const d = Math.hypot(ent.x - state.playerPos.x, ent.y - state.playerPos.y);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = ent;
+        }
+      }
+      if (!nearest || bestDist > 2.65) {
+        showToast('Dekati dulu NPC, papan tanda, monster, bos, atau pintu goa di peta!', 'warn');
+        return;
+      }
+      triggerEntity(nearest);
+    }
+
+    function triggerCaveDoor(mapId = state.currentMapId) {
+      if (!canEnterCavePortal(mapId)) {
+        const mapObj = getMapById(mapId);
+        showToast(`Kalahkan dulu ${mapObj.bossName} di Map ${mapId} untuk membuka Pintu Goa!`, 'warn');
+        return;
+      }
+      if (mapId < 4) {
+        if (!state.completedMaps.includes(mapId)) {
+          state.completedMaps.push(mapId);
+        }
+        saveState();
+        enterMap(mapId + 1);
+      } else {
+        if (!state.completedMaps.includes(4)) {
+          state.completedMaps.push(4);
+        }
+        SoundFX.victory();
+        state.view = 'victory';
+        saveState();
+        renderApp();
+      }
+    }
+
+    function triggerEntity(ent) {
+      SoundFX.click();
+      if (ent.type === 'asdar') {
+        state.asdarOpen = true;
+        state.asdarStep = 'materi';
+        state.asdarQuizIndex = 0;
+        saveState();
+        renderApp();
+        return;
+      }
+      if (ent.type === 'villager') {
+        state.activeSign = {
+          title: 'Warga Desa Pedesaan',
+          text: `Terima kasih, ${getDisplayName()}! Warga desa sangat khawatir dengan monster di sekitar mulut goa. Temui Asdar sang Veteran untuk mempelajari materi & latihan soal, kalahkan Monster Desa dan Golem Gerbang, lalu masuk ke Pintu Masuk Goa (Map 2)!`
+        };
+        state.signPracticeSelected = null;
+        state.signPracticeChecked = false;
+        saveState();
+        renderApp();
+        return;
+      }
+      if (ent.type === 'sign') {
+        const mapObj = getMapById(state.currentMapId);
+        state.activeSign = {
+          title: mapObj.signTitle,
+          text: mapObj.signText,
+          materi: mapObj.materi,
+          practice: mapObj.signPractice
+        };
+        state.signPracticeSelected = null;
+        state.signPracticeChecked = false;
+        saveState();
+        renderApp();
+        return;
+      }
+      if (ent.type === 'slime') {
+        startCombat('slime');
+        return;
+      }
+      if (ent.type === 'boss') {
+        startCombat('boss');
+        return;
+      }
+      if (ent.type === 'cave') {
+        triggerCaveDoor(state.currentMapId);
+      }
+    }
+
+    /* =========================================================================
+       MODAL 4 MODUL PEMBELAJARAN (TERKUNCI SAMPAI SEMUA 4 MAP TAMAT)
+       ========================================================================= */
+    function openLearningModal(tab = 'tujuan') {
+      SoundFX.click();
+      if (!isLearningModuleUnlocked()) {
+        state.learningModalOpen = false;
+        saveState();
+        showToast('Modul Belajar terkunci! Tamatkan seluruh 4 map terlebih dahulu untuk membukanya.', 'warn');
+        renderApp();
+        return;
+      }
+      state.learningModalOpen = true;
+      state.learningTab = tab;
+      state.practiceSelected = null;
+      state.practiceChecked = false;
+      saveState();
+      renderLearningModal();
+    }
+
+    function closeLearningModal() {
+      SoundFX.click();
+      state.learningModalOpen = false;
+      saveState();
+      renderLearningModal();
+    }
+
+    function switchLearningTab(tab) {
+      SoundFX.click();
+      if (!isLearningModuleUnlocked()) {
+        state.learningModalOpen = false;
+        saveState();
+        showToast('Modul Belajar masih terkunci hingga seluruh 4 map ditamatkan.', 'warn');
+        renderLearningModal();
+        return;
+      }
+      state.learningTab = tab;
+      state.practiceSelected = null;
+      state.practiceChecked = false;
+      saveState();
+      renderLearningModal();
+    }
+
+    function getIndependentPracticeItems() {
+      const m = getMapById(state.practiceFilterMap);
+      return [...m.slimeQuestions, ...m.bossQuestions];
+    }
+
+    function renderLearningModal() {
+      const modal = document.getElementById('learning-modal');
+      const body = document.getElementById('learning-modal-body');
+      const titleEl = document.getElementById('learning-modal-title');
+      if (!modal || !body) return;
+
+      if (!state.learningModalOpen) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        return;
+      }
+
+      if (!isLearningModuleUnlocked()) {
+        state.learningModalOpen = false;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        return;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const tabNames = {
+        tujuan: '1. Tujuan Pembelajaran',
+        materi: '2. Materi Ajar',
+        latihan: '3. Latihan Soal',
+        refleksi: '4. Refleksi Pembelajaran'
+      };
+      if (titleEl) titleEl.textContent = tabNames[state.learningTab] || 'Modul Pembelajaran';
+
+      ['tujuan', 'materi', 'latihan', 'refleksi'].forEach((t) => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (!btn) return;
+        const active = state.learningTab === t;
+        btn.className = `pixel-btn px-3 py-2 text-xs font-extrabold whitespace-nowrap ${
+          active ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-slate-300'
+        }`;
+      });
+
+      if (state.learningTab === 'tujuan') {
+        body.innerHTML = `
+          <div class="space-y-4">
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Halo <strong class="text-amber-300">${getDisplayName()}</strong>! Berikut adalah tujuan pembelajaran Matematika Wajib di seluruh 4 peta petualangan:
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${MAPS_DATA.map(
+                (m) => `
+                <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-4 space-y-2">
+                  <div class="text-xs font-extrabold text-amber-300">${m.shortName} • ${m.subtema}</div>
+                  <ul class="list-disc list-inside text-xs sm:text-sm text-slate-200 space-y-1.5">
+                    ${m.tujuan.map((t) => `<li>${t}</li>`).join('')}
+                  </ul>
+                </div>
+              `
+              ).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.learningTab === 'materi') {
+        body.innerHTML = `
+          <div class="space-y-5">
+            ${MAPS_DATA.map(
+              (m) => `
+              <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <h4 class="font-rpg text-xs text-amber-300">${m.name}</h4>
+                  <span class="text-xs font-semibold text-sky-300">${m.subtema}</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  ${m.materi
+                    .map(
+                      (mat) => `
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 space-y-1.5">
+                      <div class="text-xs sm:text-sm font-bold text-white">${mat.title}</div>
+                      <div class="text-xs font-mono text-emerald-300 bg-slate-900 px-2.5 py-1.5 rounded border border-emerald-500/20">${mat.formula}</div>
+                      <div class="text-xs text-slate-300 leading-relaxed"><strong>Contoh langkah demi langkah:</strong> ${mat.example}</div>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+            ).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      if (state.learningTab === 'latihan') {
+        const list = getIndependentPracticeItems();
+        if (state.practiceIndex >= list.length) state.practiceIndex = 0;
+        const item = list[state.practiceIndex];
+        const letters = ['A', 'B', 'C', 'D'];
+        const qKey = `m${state.practiceFilterMap}_q${state.practiceIndex}`;
+        const savedRecord = state.practiceAnswersByKey[qKey];
+        const activeSelected = state.practiceSelected !== null ? state.practiceSelected : savedRecord ? savedRecord.selected : null;
+        const isChecked = state.practiceChecked || Boolean(savedRecord);
+        const totalSavedCorrect = Object.values(state.practiceAnswersByKey).filter((rec) => rec && rec.isCorrect).length;
+        const totalSavedCount = Object.keys(state.practiceAnswersByKey).length;
+
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2 flex-wrap">
+                ${MAPS_DATA.map(
+                  (m) => `
+                  <button
+                    type="button"
+                    onclick="state.practiceFilterMap = ${m.id}; state.practiceIndex = 0; state.practiceSelected = null; state.practiceChecked = false; saveState(); renderLearningModal();"
+                    class="pixel-btn px-3 py-1.5 text-xs font-bold ${
+                      state.practiceFilterMap === m.id ? 'bg-sky-400 text-slate-950' : 'bg-slate-900 text-slate-300'
+                    }"
+                  >
+                    Map ${m.id}
+                  </button>
+                `
+                ).join('')}
+              </div>
+              <span class="text-xs font-semibold text-emerald-300">
+                Tersimpan: ${totalSavedCount} soal • Benar: ${totalSavedCorrect}
+              </span>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-between text-xs text-slate-400">
+                <span>Soal ${state.practiceIndex + 1} dari ${list.length}</span>
+                <span>${getMapById(state.practiceFilterMap).subtema}</span>
+              </div>
+              <p class="text-sm sm:text-base font-bold text-white leading-relaxed">${item.q}</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${item.options
+                  .map((opt, idx) => {
+                    const isSelected = activeSelected === idx;
+                    let cls = 'bg-slate-950 border-slate-700 text-slate-200 hover:bg-slate-800';
+                    if (isChecked) {
+                      if (idx === item.answer) cls = 'bg-emerald-950 border-emerald-400 text-emerald-200';
+                      else if (isSelected) cls = 'bg-rose-950 border-rose-500 text-rose-200';
+                      else cls = 'bg-slate-950/60 border-slate-800 text-slate-500';
+                    } else if (isSelected) {
+                      cls = 'bg-sky-500/20 border-sky-400 text-sky-200';
+                    }
+                    return `
+                      <button
+                        type="button"
+                        onclick="const k = 'm' + state.practiceFilterMap + '_q' + state.practiceIndex; const ok = ${idx} === ${item.answer}; state.practiceSelected = ${idx}; state.practiceChecked = true; state.practiceAnswersByKey[k] = { selected: ${idx}, isCorrect: ok }; saveState(); if (ok) SoundFX.correct(); else SoundFX.wrong(); renderLearningModal();"
+                        class="pixel-btn p-3 text-left text-xs sm:text-sm font-semibold flex items-center gap-2.5 ${cls}"
+                      >
+                        <span class="w-6 h-6 rounded bg-slate-900 border border-white/15 flex items-center justify-center text-xs font-extrabold shrink-0">${letters[idx]}</span>
+                        <span>${opt}</span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+
+              ${
+                isChecked
+                  ? `
+                <div class="p-3.5 rounded-xl border ${
+                  activeSelected === item.answer
+                    ? 'bg-emerald-950/70 border-emerald-400/50 text-emerald-100'
+                    : 'bg-amber-950/70 border-amber-400/50 text-amber-100'
+                } text-xs sm:text-sm space-y-1 animate-pop">
+                  <div class="font-extrabold">${activeSelected === item.answer ? '✓ Jawaban Tepat & Tersimpan!' : 'ℹ Jawaban Tersimpan — Pembahasan Langkah demi Langkah:'}</div>
+                  <p>${item.explanation}</p>
+                </div>
+              `
+                  : ''
+              }
+
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onclick="state.practiceIndex = (state.practiceIndex - 1 + ${list.length}) % ${list.length}; state.practiceSelected = null; state.practiceChecked = false; saveState(); renderLearningModal();"
+                  class="pixel-btn px-3 py-2 bg-slate-800 text-slate-200 text-xs font-bold"
+                >
+                  ← Sebelumnya
+                </button>
+                <button
+                  type="button"
+                  onclick="state.practiceIndex = (state.practiceIndex + 1) % ${list.length}; state.practiceSelected = null; state.practiceChecked = false; saveState(); renderLearningModal();"
+                  class="pixel-btn px-4 py-2 bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold"
+                >
+                  Soal Berikutnya →
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      body.innerHTML = `
+        <div class="space-y-4">
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Tuliskan refleksi belajarmu, <strong>${getDisplayName()}</strong>: topik mana yang paling mudah atau menantang, dan strategi apa yang kamu pakai saat menghadapi monster maupun bos?
+          </p>
+          <textarea
+            id="reflection-textarea"
+            rows="5"
+            oninput="state.reflectionText = this.value; state.reflectionSaved = true; saveState();"
+            placeholder="Tulis refleksi pembelajaranmu di sini..."
+            class="w-full p-3.5 rounded-xl bg-slate-900 border-2 border-slate-700 focus:border-amber-400 focus:outline-none text-xs sm:text-sm text-white"
+          >${state.reflectionText || ''}</textarea>
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <span class="text-xs ${state.reflectionSaved ? 'text-emerald-400 font-semibold' : 'text-slate-400'}">
+              ${state.reflectionSaved ? `✓ Refleksi tersimpan otomatis di lokal${state.lastSavedAt ? ` (${state.lastSavedAt})` : ''}.` : 'Belum disimpan.'}
+            </span>
+            <button
+              type="button"
+              onclick="const ta = document.getElementById('reflection-textarea'); state.reflectionText = ta ? ta.value : ''; state.reflectionSaved = true; saveState(); SoundFX.correct(); showToast('Refleksi pembelajaran berhasil disimpan di lokal!', 'success'); renderLearningModal();"
+              class="pixel-btn px-4 py-2 bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold"
+            >
+              Simpan Refleksi
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       RENDER ANTARMUKA UTAMA
+       ========================================================================= */
+    function renderTopBar() {
+      const moduleUnlocked = isLearningModuleUnlocked();
+      return `
+        <header class="border-b border-slate-800/90 bg-slate-950/90 sticky top-0 z-40">
+          <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <button type="button" onclick="goToHub()" class="pixel-btn px-3 py-1.5 bg-amber-400 text-slate-950 font-rpg text-[10px] sm:text-xs">
+                PTMW RPG
+              </button>
+              <button type="button" onclick="openNameModal()" class="pixel-btn px-3 py-1.5 bg-slate-900 text-emerald-300 text-xs font-bold flex items-center gap-1.5" title="Ubah Nama Karakter">
+                <span>★</span>
+                <span>${getDisplayName()}</span>
+              </button>
+              <span class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800 text-emerald-300" title="Progres otomatis tersimpan di localStorage browser">
+                💾 Auto-Save Lokal${state.lastSavedAt ? ` • ${state.lastSavedAt}` : ''}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onclick="openLearningModal('tujuan')"
+                class="pixel-btn px-3 py-1.5 text-xs font-bold ${
+                  moduleUnlocked
+                    ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
+                    : 'bg-slate-900 border-slate-700 text-slate-400'
+                }"
+                title="${
+                  moduleUnlocked
+                    ? 'Buka Modul Belajar (1. Tujuan, 2. Materi, 3. Latihan, 4. Refleksi)'
+                    : 'Terkunci: Tamatkan seluruh 4 map terlebih dahulu untuk membuka Modul Belajar'
+                }"
+              >
+                ${moduleUnlocked ? '📚 Modul Belajar (1–4)' : `🔒 Modul Belajar (${state.completedMaps.length}/4 Map)`}
+              </button>
+              <button
+                type="button"
+                onclick="openAccessPassModal()"
+                class="pixel-btn px-3 py-1.5 text-xs font-extrabold ${
+                  state.teacherUnlockAll
+                    ? 'bg-emerald-400 text-slate-950'
+                    : 'bg-slate-900 text-amber-300 border-amber-400/40'
+                }"
+              >
+                ${state.teacherUnlockAll ? '✓ Akses Cepat Aktif' : '🔒 Akses Cepat'}
+              </button>
+              <button type="button" onclick="toggleSound()" class="pixel-btn px-2.5 py-1.5 bg-slate-900 text-slate-200 text-xs font-bold">
+                ${state.soundEnabled ? '🔊 Suara' : '🔇 Bisu'}
+              </button>
+              <button type="button" onclick="toggleMusic()" class="pixel-btn px-2.5 py-1.5 text-xs font-bold ${
+                state.musicEnabled ? 'bg-indigo-500/25 border-indigo-400/50 text-indigo-200' : 'bg-slate-900 text-slate-400'
+              }" title="${MusicEngine.getStatusLabel()}">
+                ${state.musicEnabled ? '🎵 Musik BGM On' : '🎵 Musik BGM Off'}
+              </button>
+              <button type="button" onclick="openSettingsModal()" class="pixel-btn px-2.5 py-1.5 bg-slate-900 border-indigo-400/40 text-indigo-200 text-xs font-bold" title="Pengaturan SFX, BGMusic & Laporkan Bug">
+                ⚙️ Setting
+              </button>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderHubView() {
+      const unlockedCount = MAPS_DATA.filter((m) => isMapUnlocked(m.id)).length;
+      const moduleUnlocked = isLearningModuleUnlocked();
+      return `
+        <main class="max-w-6xl mx-auto w-full px-3 sm:px-6 py-6 space-y-6 flex-1">
+          <section class="pixel-panel p-5 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+            <div class="space-y-2.5 max-w-2xl">
+              <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                Pixel-Art Educational RPG • Matematika Wajib
+              </span>
+              <h1 class="font-rpg text-base sm:text-xl text-white">
+                Petualangan Tambang Matematika Wajib
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Selamat datang, <strong class="text-emerald-300">${getDisplayName()}</strong>! Selesaikan tantangan matematika di tiap map untuk mengalahkan monster &amp; bos, mengevakuasi warga desa, dan menaklukkan Bos Terakhir di kedalaman goa.
+              </p>
+              <div class="flex items-center gap-2 flex-wrap pt-1 text-[11px]">
+                <span class="px-2.5 py-1 rounded bg-emerald-950/80 border border-emerald-500/30 text-emerald-300 font-semibold">
+                  💾 Progres Tersimpan Otomatis di Perangkat Ini${state.lastSavedAt ? ` (${state.lastSavedAt})` : ''}
+                </span>
+                <span class="px-2.5 py-1 rounded bg-indigo-950/80 border border-indigo-500/30 text-indigo-200 font-semibold">
+                  🎵 ${MusicEngine.getStatusLabel()}
+                </span>
+                <span class="px-2.5 py-1 rounded ${
+                  moduleUnlocked
+                    ? 'bg-sky-950/80 border-sky-500/40 text-sky-300'
+                    : 'bg-slate-900 border-slate-700 text-slate-400'
+                } font-semibold">
+                  ${
+                    moduleUnlocked
+                      ? '🔓 Modul Belajar Terbuka (Semua 4 Map Tamat)'
+                      : `🔒 Modul Belajar Terkunci (${state.completedMaps.length}/4 Map Tamat)`
+                  }
+                </span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button type="button" onclick="openNameModal()" class="pixel-btn px-4 py-2.5 bg-slate-800 text-white text-xs sm:text-sm font-bold">
+                ${state.hasNamedCharacter ? 'Ganti Nama Karakter' : 'Beri Nama Karakter'}
+              </button>
+              <button type="button" onclick="enterMap(1)" class="pixel-btn px-5 py-2.5 bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold">
+                ▶ Mainkan Map 1
+              </button>
+              <button type="button" onclick="resetAllProgressLocal()" class="pixel-btn px-3.5 py-2.5 bg-slate-900 border-rose-500/30 text-rose-300 text-xs font-bold" title="Hapus progres tersimpan di browser">
+                ↺ Reset Progres
+              </button>
+            </div>
+          </section>
+
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2 class="font-rpg text-xs sm:text-sm text-white">Pilih Peta Petualangan (${unlockedCount}/4 Terbuka)</h2>
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+              <span>Progres Selesai: <strong class="text-amber-300">${state.completedMaps.length}/4 Map</strong></span>
+            </div>
+          </div>
+
+          <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${MAPS_DATA.map((m) => {
+              const unlocked = isMapUnlocked(m.id);
+              const cleared = state.completedMaps.includes(m.id);
+              return `
+                <div class="pixel-panel p-5 flex flex-col justify-between gap-4 ${unlocked ? '' : 'opacity-75'}">
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <span class="text-xs font-extrabold text-amber-300">${m.shortName}</span>
+                      ${
+                        cleared
+                          ? '<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">✓ Selesai</span>'
+                          : unlocked
+                          ? '<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40">Terbuka</span>'
+                          : '<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">🔒 Terkunci</span>'
+                      }
+                    </div>
+                    <h3 class="font-rpg text-xs sm:text-sm text-white">${m.name}</h3>
+                    <p class="text-xs font-bold text-emerald-300">Subtema: ${m.subtema}</p>
+                    <p class="text-xs text-slate-300 leading-relaxed">${m.signText}</p>
+                  </div>
+
+                  <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-3">
+                    <span class="text-[11px] text-slate-400">
+                      Bos: <strong class="text-slate-200">${m.bossName}</strong> (Maks. ${m.maxBossMistakes}x salah)
+                    </span>
+                    <button
+                      type="button"
+                      ${unlocked ? '' : 'disabled'}
+                      onclick="enterMap(${m.id})"
+                      class="pixel-btn px-4 py-2 text-xs font-extrabold ${
+                        unlocked ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                      }"
+                    >
+                      ${unlocked ? 'Masuk Map' : 'Terkunci'}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </section>
+        </main>
+      `;
+    }
+
+    function renderAsdarOverlay(mapObj) {
+      if (!state.asdarOpen || state.currentMapId !== 1) return '';
+      const qList = mapObj.asdarQuestions;
+      const q = qList[state.asdarQuizIndex] || qList[0];
+      const chosen = state.asdarAnswers[state.asdarQuizIndex];
+      const hasChosen = chosen !== null && chosen !== undefined;
+      const letters = ['A', 'B', 'C', 'D'];
+
+      return `
+        <div class="fixed inset-0 z-[95] bg-slate-950/85 flex items-center justify-center p-3 sm:p-5">
+          <div class="pixel-panel w-full max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden animate-pop">
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">NPC Penambang • Map 1</span>
+                <h3 class="font-rpg text-xs sm:text-sm text-white mt-1">Asdar sang Veteran</h3>
+              </div>
+              <button type="button" onclick="closeAsdarModal()" class="pixel-btn px-3 py-1.5 bg-slate-800 text-slate-200 text-xs font-bold">Tutup ✕</button>
+            </div>
+
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+              ${
+                state.asdarStep === 'materi'
+                  ? `
+                <div class="bg-slate-900/90 border border-amber-400/30 rounded-xl p-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                  ${mapObj.asdarIntro}
+                </div>
+                <div class="space-y-3">
+                  ${mapObj.materi
+                    .map(
+                      (mat) => `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-1.5">
+                      <div class="text-sm font-bold text-amber-300">${mat.title}</div>
+                      <div class="text-xs font-mono text-emerald-300 bg-slate-900 px-3 py-2 rounded-lg border border-emerald-500/20">${mat.formula}</div>
+                      <div class="text-xs sm:text-sm text-slate-300"><strong>Contoh langkah demi langkah:</strong> ${mat.example}</div>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+                <div class="flex justify-end pt-2">
+                  <button type="button" onclick="goToAsdarQuiz()" class="pixel-btn px-5 py-2.5 bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold">
+                    Next ke 5 Latihan Soal →
+                  </button>
+                </div>
+              `
+                  : `
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <button type="button" onclick="state.asdarStep = 'materi'; renderApp();" class="pixel-btn px-3 py-1.5 bg-slate-800 text-slate-200 text-xs font-bold">
+                    ← Kembali ke Materi
+                  </button>
+                  <div class="flex items-center gap-1.5">
+                    ${qList
+                      .map((_, idx) => {
+                        const answered = state.asdarAnswers[idx] !== null && state.asdarAnswers[idx] !== undefined;
+                        const active = state.asdarQuizIndex === idx;
+                        return `
+                          <button
+                            type="button"
+                            onclick="state.asdarQuizIndex = ${idx}; renderApp();"
+                            class="pixel-btn w-8 h-8 text-xs font-extrabold ${
+                              active
+                                ? 'bg-amber-400 text-slate-950'
+                                : answered
+                                ? 'bg-emerald-500/25 text-emerald-300 border-emerald-400/40'
+                                : 'bg-slate-900 text-slate-400'
+                            }"
+                          >
+                            ${idx + 1}
+                          </button>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-4 sm:p-5 space-y-4">
+                  <div class="flex items-center justify-between text-xs text-slate-400">
+                    <span>Soal ${state.asdarQuizIndex + 1} dari 5 • Syarat Lulus: minimal 4/5 benar</span>
+                    <span>Benar saat ini: <strong class="text-emerald-300">${state.asdarCompletedCount}/5</strong></span>
+                  </div>
+                  <p class="text-sm sm:text-base font-bold text-white leading-relaxed">${q.q}</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    ${q.options
+                      .map((opt, idx) => {
+                        const isPicked = chosen === idx;
+                        let cls = 'bg-slate-950 border-slate-700 text-slate-200 hover:bg-slate-800';
+                        if (isPicked) {
+                          cls =
+                            idx === q.answer
+                              ? 'bg-emerald-950 border-emerald-400 text-emerald-200'
+                              : 'bg-rose-950 border-rose-500 text-rose-200';
+                        }
+                        return `
+                          <button
+                            type="button"
+                            onclick="selectAsdarAnswer(${state.asdarQuizIndex}, ${idx})"
+                            class="pixel-btn p-3 text-left text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 ${cls}"
+                          >
+                            <div class="flex items-center gap-2.5">
+                              <span class="w-6 h-6 rounded bg-slate-900 border border-white/15 flex items-center justify-center text-xs font-extrabold shrink-0">${letters[idx]}</span>
+                              <span>${opt}</span>
+                            </div>
+                            ${isPicked ? '<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-slate-950/70">Tersimpan</span>' : ''}
+                          </button>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+
+                  ${
+                    hasChosen
+                      ? `
+                    <div class="p-3.5 rounded-xl border ${
+                      chosen === q.answer
+                        ? 'bg-emerald-950/70 border-emerald-400/50 text-emerald-100'
+                        : 'bg-rose-950/70 border-rose-500/50 text-rose-100'
+                    } text-xs sm:text-sm space-y-1 animate-pop">
+                      <div class="font-extrabold">
+                        ${chosen === q.answer ? '✓ Jawaban Tersimpan & Benar!' : '✗ Jawaban Tersimpan (Belum Tepat) — Pembahasan:'}
+                      </div>
+                      <p>${q.explanation}</p>
+                    </div>
+                  `
+                      : ''
+                  }
+
+                  <div class="flex items-center justify-between gap-2 pt-2 flex-wrap">
+                    <button
+                      type="button"
+                      onclick="state.asdarQuizIndex = (state.asdarQuizIndex - 1 + 5) % 5; renderApp();"
+                      class="pixel-btn px-3.5 py-2 bg-slate-800 text-slate-200 text-xs font-bold"
+                    >
+                      ← Soal Sebelumnya
+                    </button>
+                    <div class="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onclick="state.asdarQuizIndex = (state.asdarQuizIndex + 1) % 5; renderApp();"
+                        class="pixel-btn px-3.5 py-2 bg-slate-800 text-slate-200 text-xs font-bold"
+                      >
+                        Soal Berikutnya →
+                      </button>
+                      <button
+                        type="button"
+                        onclick="submitAsdarQuiz()"
+                        class="pixel-btn px-4 py-2 bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold"
+                      >
+                        Periksa Kelulusan (4/5)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                ${
+                  state.asdarSubmitted
+                    ? `
+                  <div class="p-4 rounded-xl border ${
+                    state.asdarPassed
+                      ? 'bg-emerald-950/80 border-emerald-400 text-emerald-100'
+                      : 'bg-rose-950/80 border-rose-500 text-rose-100'
+                  } flex items-center justify-between gap-3 flex-wrap animate-pop">
+                    <div class="text-xs sm:text-sm space-y-0.5">
+                      <div class="font-extrabold">
+                        ${
+                          state.asdarPassed
+                            ? `✓ Selamat ${getDisplayName()}! Kamu lulus (${state.asdarCompletedCount}/5 benar). Silakan tantang Bos &amp; buka Goa Tambang!`
+                            : `✗ Belum memenuhi syarat (${state.asdarCompletedCount}/5 benar, minimal 4/5).`
+                        }
+                      </div>
+                    </div>
+                    ${
+                      !state.asdarPassed
+                        ? `
+                      <button type="button" onclick="retryAsdarQuiz()" class="pixel-btn px-4 py-2 bg-rose-400 text-slate-950 text-xs font-extrabold">
+                        ↻ Ulang Soal
+                      </button>
+                    `
+                        : `
+                      <button type="button" onclick="closeAsdarModal()" class="pixel-btn px-4 py-2 bg-emerald-400 text-slate-950 text-xs font-extrabold">
+                        Lanjut Bertualang
+                      </button>
+                    `
+                    }
+                  </div>
+                `
+                    : ''
+                }
+              `
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSignOverlay() {
+      if (!state.activeSign) return '';
+      const sign = state.activeSign;
+      const letters = ['A', 'B', 'C', 'D'];
+      return `
+        <div class="fixed inset-0 z-[95] bg-slate-950/80 flex items-center justify-center p-3 sm:p-4">
+          <div class="pixel-panel w-full max-w-2xl max-h-[88dvh] flex flex-col overflow-hidden animate-pop">
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex items-start justify-between gap-3 shrink-0">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Papan &amp; Ringkasan Materi</span>
+                <h3 class="font-rpg text-xs sm:text-sm text-white mt-1">${sign.title}</h3>
+              </div>
+              <button type="button" onclick="state.activeSign = null; state.signPracticeSelected = null; state.signPracticeChecked = false; saveState(); renderApp();" class="pixel-btn px-2.5 py-1.5 bg-slate-800 text-slate-200 text-xs font-bold">✕</button>
+            </div>
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+              <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${sign.text}</p>
+
+              ${
+                Array.isArray(sign.materi)
+                  ? `
+                <div class="space-y-2.5">
+                  ${sign.materi
+                    .map(
+                      (mat) => `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1">
+                      <div class="text-xs sm:text-sm font-bold text-amber-300">${mat.title}</div>
+                      <div class="text-xs font-mono text-emerald-300 bg-slate-900 px-2.5 py-1.5 rounded border border-emerald-500/20">${mat.formula}</div>
+                      <div class="text-xs text-slate-300"><strong>Contoh:</strong> ${mat.example}</div>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+              `
+                  : ''
+              }
+
+              ${
+                sign.practice
+                  ? `
+                <div class="bg-slate-900/90 border border-sky-400/30 rounded-xl p-4 space-y-3">
+                  <div class="text-xs font-extrabold text-sky-300">Latihan Singkat Papan Tanda</div>
+                  <p class="text-xs sm:text-sm font-bold text-white">${sign.practice.q}</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    ${sign.practice.options
+                      .map((opt, idx) => {
+                        const isPicked = state.signPracticeSelected === idx;
+                        let cls = 'bg-slate-950 border-slate-700 text-slate-200 hover:bg-slate-800';
+                        if (state.signPracticeChecked) {
+                          if (idx === sign.practice.answer) cls = 'bg-emerald-950 border-emerald-400 text-emerald-200';
+                          else if (isPicked) cls = 'bg-rose-950 border-rose-500 text-rose-200';
+                        } else if (isPicked) {
+                          cls = 'bg-sky-500/20 border-sky-400 text-sky-200';
+                        }
+                        return `
+                          <button
+                            type="button"
+                            onclick="state.signPracticeSelected = ${idx}; state.signPracticeChecked = true; if (${idx} === ${sign.practice.answer}) SoundFX.correct(); else SoundFX.wrong(); renderApp();"
+                            class="pixel-btn p-2.5 text-left text-xs font-semibold flex items-center gap-2 ${cls}"
+                          >
+                            <span class="w-5 h-5 rounded bg-slate-900 border border-white/15 flex items-center justify-center text-[11px] font-extrabold shrink-0">${letters[idx]}</span>
+                            <span>${opt}</span>
+                          </button>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                  ${
+                    state.signPracticeChecked
+                      ? `
+                    <div class="p-3 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200 animate-pop">
+                      <strong>Pembahasan:</strong> ${sign.practice.explanation}
+                    </div>
+                  `
+                      : ''
+                  }
+                </div>
+              `
+                  : ''
+              }
+
+              <div class="flex justify-end pt-1">
+                <button type="button" onclick="state.activeSign = null; state.signPracticeSelected = null; state.signPracticeChecked = false; saveState(); renderApp();" class="pixel-btn px-4 py-2 bg-amber-400 text-slate-950 text-xs font-extrabold">Mengerti</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMapView() {
+      const mapObj = getMapById(state.currentMapId);
+      const isCleared = state.completedMaps.includes(mapObj.id);
+      const slimeDead = isSlimeDefeated(mapObj.id);
+      const bossDead = isBossDefeated(mapObj.id);
+      const caveOpen = canEnterCavePortal(mapObj.id);
+      const nextUnlocked = isMapUnlocked(mapObj.id + 1);
+
+      return `
+        <main class="max-w-6xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 space-y-4 flex-1">
+          <div class="pixel-panel p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30">${mapObj.shortName}</span>
+                <span class="text-xs font-bold text-emerald-300">${mapObj.subtema}</span>
+              </div>
+              <h1 class="font-rpg text-xs sm:text-sm text-white">${mapObj.name}</h1>
+              <p class="text-[11px] text-slate-400">Petualang: <strong class="text-emerald-300">${getDisplayName()}</strong> • Latar: ${mapObj.bgLabel}</p>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="goToHub()" class="pixel-btn px-3 py-2 bg-slate-800 text-slate-200 text-xs font-bold">
+                ← Daftar Map
+              </button>
+              <button type="button" onclick="openSettingsModal()" class="pixel-btn px-3 py-2 bg-slate-800 border-indigo-400/40 text-indigo-200 text-xs font-bold">
+                ⚙️ Setting
+              </button>
+              ${
+                mapObj.id < 4
+                  ? `
+                <button
+                  type="button"
+                  ${nextUnlocked ? '' : 'disabled'}
+                  onclick="enterMap(${mapObj.id + 1})"
+                  class="pixel-btn px-3.5 py-2 text-xs font-extrabold ${
+                    nextUnlocked ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                  }"
+                >
+                  ${nextUnlocked ? `Ke Map ${mapObj.id + 1} →` : `🔒 Map ${mapObj.id + 1} Terkunci`}
+                </button>
+              `
+                  : ''
+              }
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-8 pixel-panel overflow-hidden">
+              <div class="relative w-full aspect-[4/3] sm:aspect-[16/10] min-h-[260px]">
+                <canvas
+                  id="game-map-canvas"
+                  onclick="handleCanvasClick(event)"
+                  class="pixel-canvas cursor-crosshair"
+                ></canvas>
+              </div>
+              <div class="p-3 border-t border-slate-800 bg-slate-950/70 flex items-center justify-between gap-2 flex-wrap text-xs text-slate-300">
+                <span>Gerak: <strong>WASD / Panah / Klik Map</strong> • Interaksi: <strong>Tombol E / Spasi / Klik Aksi</strong></span>
+                <span class="text-emerald-300 font-bold">Status Map: ${isCleared ? 'Selesai ✓' : 'Dalam Eksplorasi'}</span>
+              </div>
+            </div>
+
+            <aside class="lg:col-span-4 space-y-4">
+              <div class="pixel-panel p-4 space-y-3">
+                <h2 class="font-rpg text-xs text-amber-300">Aksi Cepat di Area</h2>
+                <div class="grid grid-cols-1 gap-2">
+                  <button type="button" onclick="interactNearestEntity()" class="pixel-btn px-3.5 py-2.5 bg-sky-400 text-slate-950 text-xs font-extrabold text-left">
+                    ⚡ Interaksi Terdekat (E / Spasi)
+                  </button>
+                  ${
+                    mapObj.id === 1
+                      ? `
+                    <button type="button" onclick="state.asdarOpen = true; state.asdarStep = 'materi'; saveState(); renderApp();" class="pixel-btn px-3.5 py-2.5 bg-amber-400/20 border-amber-400/50 text-amber-200 text-xs font-bold text-left">
+                      🧙 Bicara dengan Asdar sang Veteran
+                    </button>
+                  `
+                      : ''
+                  }
+                  <button type="button" onclick="startCombat('slime')" class="pixel-btn px-3.5 py-2.5 bg-cyan-500/20 border-cyan-400/50 text-cyan-200 text-xs font-bold text-left">
+                    👾 ${slimeDead ? 'Ulang Latihan' : 'Lawan'} ${mapObj.slimeName} ${slimeDead ? '(Abu-abu)' : `(${mapObj.slimeQuestions.length} Soal)`}
+                  </button>
+                  <button type="button" onclick="startCombat('boss')" class="pixel-btn px-3.5 py-2.5 bg-rose-500/20 border-rose-400/50 text-rose-200 text-xs font-bold text-left">
+                    👑 ${bossDead ? 'Tantang Ulang' : 'Tantang'} ${mapObj.bossName} ${bossDead ? '(Abu-abu)' : `(${mapObj.bossQuestions.length} Soal • Maks ${mapObj.maxBossMistakes}x Salah)`}
+                  </button>
+                  <button
+                    type="button"
+                    onclick="triggerCaveDoor(${mapObj.id})"
+                    class="pixel-btn px-3.5 py-2.5 text-xs font-extrabold text-left ${
+                      caveOpen
+                        ? 'bg-emerald-400 text-slate-950'
+                        : 'bg-slate-800 text-slate-400'
+                    }"
+                  >
+                    ${
+                      mapObj.id === 1
+                        ? caveOpen
+                          ? '🕳️ Masuk Goa Tambang (Map 2) →'
+                          : '🔒 Goa Tambang (Kalahkan Bos Map 1)'
+                        : mapObj.id < 4
+                        ? caveOpen
+                          ? `🚪 Pintu Goa ke Map ${mapObj.id + 1} →`
+                          : `🔒 Pintu Goa (Kalahkan Bos Map ${mapObj.id})`
+                        : caveOpen
+                        ? '🏆 Pintu Goa Puncak Kemenangan →'
+                        : '🔒 Pintu Goa (Kalahkan Bos Terakhir)'
+                    }
+                  </button>
+                </div>
+              </div>
+
+              <!-- Kontrol D-Pad Layar Sentuh / HP -->
+              <div class="pixel-panel p-4 space-y-2.5">
+                <div class="text-xs font-bold text-slate-300 text-center">Kontrol Arah Layar Sentuh</div>
+                <div class="flex flex-col items-center gap-1.5 select-none">
+                  <button
+                    type="button"
+                    onpointerdown="setDpad('up')"
+                    onpointerup="setDpad(null)"
+                    onpointerleave="setDpad(null)"
+                    onpointercancel="setDpad(null)"
+                    class="pixel-btn w-12 h-11 bg-slate-800 text-white font-extrabold text-sm"
+                  >▲</button>
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onpointerdown="setDpad('left')"
+                      onpointerup="setDpad(null)"
+                      onpointerleave="setDpad(null)"
+                      onpointercancel="setDpad(null)"
+                      class="pixel-btn w-12 h-11 bg-slate-800 text-white font-extrabold text-sm"
+                    >◀</button>
+                    <button
+                      type="button"
+                      onpointerdown="setDpad('down')"
+                      onpointerup="setDpad(null)"
+                      onpointerleave="setDpad(null)"
+                      onpointercancel="setDpad(null)"
+                      class="pixel-btn w-12 h-11 bg-slate-800 text-white font-extrabold text-sm"
+                    >▼</button>
+                    <button
+                      type="button"
+                      onpointerdown="setDpad('right')"
+                      onpointerup="setDpad(null)"
+                      onpointerleave="setDpad(null)"
+                      onpointercancel="setDpad(null)"
+                      class="pixel-btn w-12 h-11 bg-slate-800 text-white font-extrabold text-sm"
+                    >▶</button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </main>
+        ${renderAsdarOverlay(mapObj)}
+        ${renderSignOverlay()}
+      `;
+    }
+
+    function renderCombatView() {
+      const mapObj = getMapById(state.currentMapId);
+      const questions = getStageQuestions();
+      const q = questions[state.questionIndex] || questions[0];
+      const isBoss = state.mapStage === 'boss';
+      const letters = ['A', 'B', 'C', 'D'];
+      const alreadyDefeated = isBoss ? isBossDefeated(mapObj.id) : isSlimeDefeated(mapObj.id);
+
+      return `
+        <main class="max-w-4xl mx-auto w-full px-3 sm:px-6 py-6 space-y-5 flex-1">
+          <div class="pixel-panel p-4 sm:p-5 flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider ${isBoss ? 'text-rose-400' : 'text-cyan-300'}">
+                ${mapObj.shortName} • ${isBoss ? 'PERTARUNGAN BOS' : 'LATIHAN MONSTER'}
+              </span>
+              <h1 class="font-rpg text-xs sm:text-sm text-white mt-1">
+                ${getDisplayName()} vs ${isBoss ? mapObj.bossName : mapObj.slimeName}
+              </h1>
+            </div>
+            <button type="button" onclick="state.view = 'map'; saveState(); renderApp();" class="pixel-btn px-3 py-2 bg-slate-800 text-slate-200 text-xs font-bold">
+              ← Mundur ke Map
+            </button>
+          </div>
+
+          <div class="pixel-panel p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between gap-3 flex-wrap bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+              <div class="flex items-center gap-3.5">
+                <canvas id="combat-sprite-canvas" width="64" height="64" class="w-16 h-16 pixel-canvas bg-slate-950 rounded-lg border border-slate-700"></canvas>
+                <div>
+                  <div class="text-sm font-extrabold text-white">
+                    ${isBoss ? mapObj.bossName : mapObj.slimeName}
+                    ${alreadyDefeated ? '<span class="ml-1.5 text-xs font-bold text-gray-400">(Sudah Dikalahkan • Abu-abu)</span>' : ''}
+                  </div>
+                  <div class="text-xs text-slate-400">
+                    Soal ${state.questionIndex + 1} / ${questions.length} • Benar: <strong class="text-emerald-300">${state.correctInStage}</strong>
+                  </div>
+                </div>
+              </div>
+              ${
+                isBoss
+                  ? `
+                <div class="text-right">
+                  <div class="text-xs font-extrabold ${
+                    state.bossMistakes >= mapObj.maxBossMistakes ? 'text-rose-400' : 'text-amber-300'
+                  }">
+                    Kesalahan Bos: ${state.bossMistakes} / Maks. ${mapObj.maxBossMistakes}
+                  </div>
+                  <div class="text-[11px] text-slate-400">
+                    ${state.currentMapId === 4 ? 'Bos Terakhir: 5 soal lintas materi, maks 2 salah!' : 'Jawab seluruh soal dengan cermat'}
+                  </div>
+                </div>
+              `
+                  : ''
+              }
+            </div>
+
+            ${
+              state.combatFailedReason
+                ? `
+              <div class="p-4 rounded-xl bg-rose-950/80 border-2 border-rose-500 text-rose-100 space-y-3 animate-pop">
+                <div class="font-rpg text-xs text-rose-300">PERTARUNGAN GAGAL</div>
+                <p class="text-xs sm:text-sm leading-relaxed">${state.combatFailedReason}</p>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="retryCombatStage()" class="pixel-btn px-4 py-2 bg-amber-400 text-slate-950 text-xs font-extrabold">
+                    ↻ Coba Lawan Lagi
+                  </button>
+                  <button type="button" onclick="state.view = 'map'; saveState(); renderApp();" class="pixel-btn px-3.5 py-2 bg-slate-800 text-slate-200 text-xs font-bold">
+                    Kembali ke Map
+                  </button>
+                </div>
+              </div>
+            `
+                : `
+              <div class="space-y-4">
+                <p class="text-sm sm:text-base font-bold text-white leading-relaxed">${q.q}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${q.options
+                    .map((opt, idx) => {
+                      const picked = state.selectedOption === idx;
+                      let cls = 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800';
+                      if (state.answeredState) {
+                        if (idx === q.answer) cls = 'bg-emerald-950 border-emerald-400 text-emerald-200';
+                        else if (picked) cls = 'bg-rose-950 border-rose-500 text-rose-200';
+                        else cls = 'bg-slate-900/50 border-slate-800 text-slate-500';
+                      } else if (picked) {
+                        cls = 'bg-amber-400/20 border-amber-400 text-amber-200';
+                      }
+                      return `
+                        <button
+                          type="button"
+                          ${state.answeredState ? 'disabled' : ''}
+                          onclick="chooseCombatOption(${idx})"
+                          class="pixel-btn p-3.5 text-left text-xs sm:text-sm font-semibold flex items-center gap-2.5 ${cls}"
+                        >
+                          <span class="w-6 h-6 rounded bg-slate-950 border border-white/15 flex items-center justify-center text-xs font-extrabold shrink-0">${letters[idx]}</span>
+                          <span>${opt}</span>
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>
+
+                ${
+                  state.answeredState
+                    ? `
+                  <div class="p-4 rounded-xl border ${
+                    state.answeredState.isCorrect
+                      ? 'bg-emerald-950/70 border-emerald-400/60 text-emerald-100'
+                      : 'bg-rose-950/70 border-rose-500/60 text-rose-100'
+                  } text-xs sm:text-sm space-y-1 animate-pop">
+                    <div class="font-extrabold">
+                      ${state.answeredState.isCorrect ? '✓ Serangan Matematika Tepat!' : '✗ Jawaban Belum Tepat — Pembahasan:'}
+                    </div>
+                    <p>${state.answeredState.explanation}</p>
+                  </div>
+                `
+                    : ''
+                }
+
+                <div class="flex justify-end pt-1">
+                  ${
+                    !state.answeredState
+                      ? `
+                    <button
+                      type="button"
+                      ${state.selectedOption === null ? 'disabled' : ''}
+                      onclick="submitCombatAnswer()"
+                      class="pixel-btn px-5 py-2.5 text-xs sm:text-sm font-extrabold ${
+                        state.selectedOption !== null ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                      }"
+                    >
+                      Serang dengan Jawaban
+                    </button>
+                  `
+                      : `
+                    <button
+                      type="button"
+                      onclick="nextCombatQuestion()"
+                      class="pixel-btn px-5 py-2.5 bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold"
+                    >
+                      ${state.questionIndex + 1 < questions.length ? 'Soal Berikutnya →' : 'Selesaikan Pertarungan →'}
+                    </button>
+                  `
+                  }
+                </div>
+              </div>
+            `
+            }
+          </div>
+        </main>
+      `;
+    }
+
+    function renderVictoryView() {
+      return `
+        <main class="max-w-3xl mx-auto w-full px-4 py-8 flex-1 flex items-center justify-center">
+          <div class="pixel-panel p-6 sm:p-8 text-center space-y-5 animate-pop w-full">
+            <span class="inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+              Seluruh 4 Map &amp; Bos Terakhir Ditaklukkan!
+            </span>
+            <h1 class="font-rpg text-base sm:text-xl text-amber-300">
+              Kemenangan Agung, ${getDisplayName()}!
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl mx-auto">
+              Kamu telah menyelesaikan petualangan dari Pedesaan hingga Kedalaman Goa Tambang Terbawah dan mengalahkan Raja Naga Inti Tambang menggunakan ketajaman Matematika Wajib.
+            </p>
+            <div class="flex items-center justify-center gap-3 flex-wrap pt-2">
+              <button type="button" onclick="openLearningModal('refleksi')" class="pixel-btn px-4 py-2.5 bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold">
+                Tulis Refleksi Belajar
+              </button>
+              <button type="button" onclick="goToHub()" class="pixel-btn px-4 py-2.5 bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold">
+                Kembali ke Hub Utama
+              </button>
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderApp() {
+      try {
+        const app = document.getElementById('app');
+        if (!app) return;
+
+        let screenHtml = '';
+        if (state.view === 'map') screenHtml = renderMapView();
+        else if (state.view === 'combat') screenHtml = renderCombatView();
+        else if (state.view === 'victory') screenHtml = renderVictoryView();
+        else screenHtml = renderHubView();
+
+        app.innerHTML = renderTopBar() + screenHtml;
+        if (typeof MusicEngine !== 'undefined' && MusicEngine.sync) {
+          MusicEngine.sync();
+        }
+
+        if (state.view === 'map') {
+          requestAnimationFrame(() => {
+            attachMapResizeObserver();
+            renderMapCanvas();
+          });
+        } else if (state.view === 'combat') {
+          requestAnimationFrame(() => {
+            const c = document.getElementById('combat-sprite-canvas');
+            if (!c || !c.getContext) return;
+            const ctx = c.getContext('2d');
+            if (!ctx) return;
+            ctx.imageSmoothingEnabled = false;
+            ctx.clearRect(0, 0, c.width, c.height);
+            const isBoss = state.mapStage === 'boss';
+            const dead = isBoss ? isBossDefeated(state.currentMapId) : isSlimeDefeated(state.currentMapId);
+            drawPixelMatrix(ctx, isBoss ? BOSS_SPRITE : SLIME_SPRITE, 6, 6, 52, dead);
+          });
+        }
+
+        renderLearningModal();
+      } catch (_) {}
+    }
+
+    /* =========================================================================
+       INISIALISASI SAAT MUAT & RESIZE
+       ========================================================================= */
+    window.addEventListener('resize', () => {
+      try {
+        ensureAnimationLoopAlive();
+        if (state.view === 'map') {
+          renderMapCanvas();
+        }
+      } catch (_) {}
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        lastFrameTime = performance.now();
+        ensureAnimationLoopAlive();
+        renderApp();
+        if (typeof MusicEngine !== 'undefined' && MusicEngine.sync) {
+          MusicEngine.sync();
+        }
+        if (!state.hasNamedCharacter) {
+          setTimeout(() => openNameModal(), 120);
+        }
+      } catch (_) {}
+    });
+
+    renderApp();
+  </script>
+</body>
+</html>
